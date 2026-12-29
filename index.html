@@ -483,16 +483,31 @@
         <!-- Row 1: 3 Stats -->
         <div class="ef-stats-3 mono">
           <div class="ef-tile"><small>SUHU INV 1 / 2</small><strong id="ef-tile-temp" style="color:#fb923c;">- / - °C</strong></div>
-          <div class="ef-tile"><small>BATT V / SOC</small><strong id="d-batt-sv">-% / -V</strong></div>
+          <div class="ef-tile"><small>BATT V / SOC</small><strong id="d-batt-sv">-V / -%</strong></div>
           <div class="ef-tile"><small>BATT DIS. TODAY</small><strong id="d-dis-today">0 kWh</strong></div>
         </div>
 
-        <!-- Row 2: 4 Stats -->
+        <!-- Row 2: 4 Stats (Today PV & Today Load berdekatan) -->
         <div class="ef-stats-4 mono">
           <div class="ef-tile"><small>☀️ TODAY PV</small><strong id="d-pv-today" style="color:#fde047;">0 kWh</strong></div>
+          <div class="ef-tile"><small>🏠 TODAY LOAD</small><strong id="d-out-today" style="color:#38bdf8;">0 kWh</strong></div>
           <div class="ef-tile"><small>⚡ AC CHG TODAY</small><strong id="d-ac-today">0 kWh</strong></div>
           <div class="ef-tile"><small>🔋 TOTAL PV ALL</small><strong id="d-pv-all">0 kWh</strong></div>
-          <div class="ef-tile"><small>🏠 TODAY LOAD</small><strong id="d-out-today" style="color:#38bdf8;">0 kWh</strong></div>
+        </div>
+
+        <!-- Row 3: Neraca Energi Hari Ini (Pendapatan PV vs Pengeluaran Load) -->
+        <div class="ef-tile mono" style="margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+            <small style="margin:0;">📊 NERACA HARI INI (PV vs LOAD)</small>
+            <span id="ef-balance-badge" class="badge idle" style="font-size:10.5px;">Menghitung...</span>
+          </div>
+          <div style="height:7px;background:#0b0f14;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin-bottom:5px;">
+            <div id="ef-balance-bar" style="height:100%;width:0%;background:#f59e0b;transition:width .4s ease;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+            <span>PV Cover Load: <b id="ef-cover-pct" style="color:var(--text);">0%</b></span>
+            <span>Batt / Load: <b id="ef-batt-ratio" style="color:var(--text);">0%</b></span>
+          </div>
         </div>
       </div>
 
@@ -1159,6 +1174,30 @@ function renderEnergy(e) {
   setText("gDashGridSub", `AC Chg ${e.total_ac_charge_energy_today_kwh ?? 0} kWh`);
   setText("invTotPvKwh", `Today ${e.total_pv_energy_today_kwh ?? 0} kWh`);
 
+  const pvT = Number(e.total_pv_energy_today_kwh ?? 0);
+  const ldT = Number(e.total_output_discharge_today_kwh ?? 0);
+  const bdT = Number(e.total_battery_discharge_today_kwh ?? 0);
+  const diff = pvT - ldT;
+  const coverPct = ldT > 0 ? Math.round((pvT / ldT) * 100) : (pvT > 0 ? 100 : 0);
+  const battRatio = ldT > 0 ? Math.round((bdT / ldT) * 100) : 0;
+  const balBadge = document.getElementById("ef-balance-badge");
+  const balBar = document.getElementById("ef-balance-bar");
+  if (balBadge) {
+    if (diff >= 0) {
+      balBadge.textContent = `+${diff.toFixed(1)} kWh (Surplus)`;
+      balBadge.className = "badge ok";
+    } else {
+      balBadge.textContent = `${diff.toFixed(1)} kWh (Tekor)`;
+      balBadge.className = "badge warn";
+    }
+  }
+  if (balBar) {
+    balBar.style.width = `${Math.min(100, coverPct)}%`;
+    balBar.style.background = coverPct >= 100 ? "#22c55e" : (coverPct >= 50 ? "#f59e0b" : "#ef4444");
+  }
+  setText("ef-cover-pct", `${coverPct}%`);
+  setText("ef-batt-ratio", `${battRatio}%`);
+
   if (e.inverter_1) {
     setText("i1-epv", `${e.inverter_1.pv_energy_today_kwh ?? 0} / ${e.inverter_1.pv_energy_total_kwh ?? 0} kWh`);
     setText("i1-dt", e.inverter_1.inverter_datetime || "--");
@@ -1246,7 +1285,7 @@ function renderTelemetry(d) {
   // KPI / Flow Stats
   setText("d-inv-kw", fmtPower(loadW));
   const battVShow = (d.battery_voltage_v !== undefined && d.battery_voltage_v !== null) ? Number(d.battery_voltage_v).toFixed(1) : "-";
-  setText("d-batt-sv", `${d.battery_soc_pct ?? "-"}% / ${battVShow}V`);
+  setText("d-batt-sv", `${battVShow}V / ${d.battery_soc_pct ?? "-"}%`);
 
   if (d.total_pv_energy_today_kwh !== undefined) renderEnergy(d);
 
