@@ -64,17 +64,25 @@
     /* Summary & Gauges */
     .summary-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
     .sum-top-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .gauges-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: center; margin: 6px 0 12px; }
+    .gauges-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: stretch; margin: 6px 0 12px; }
     .inv-gauges-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gauge-item { border-radius: 16px; padding: 8px 4px 6px; border: 1px solid var(--line); background: linear-gradient(155deg, #f8fafc 0%, #ffffff 100%); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); transition: transform .15s; }
+    .gauge-item.gi-pv { background: linear-gradient(155deg, #fffbeb 0%, #fef3c7 40%, #ffffff 100%); border-color: #fde68a; }
+    .gauge-item.gi-load { background: linear-gradient(155deg, #eff6ff 0%, #dbeafe 40%, #ffffff 100%); border-color: #bfdbfe; }
+    .gauge-item.gi-grid { background: linear-gradient(155deg, #fff7ed 0%, #ffedd5 40%, #ffffff 100%); border-color: #fed7aa; }
+    .gauge-item.gi-batt { background: linear-gradient(155deg, #ecfdf5 0%, #d1fae5 40%, #ffffff 100%); border-color: #a7f3d0; }
+    .gauge-item.gi-volt { background: linear-gradient(155deg, #f0f9ff 0%, #e0f2fe 40%, #ffffff 100%); border-color: #bae6fd; }
     .gauge-svg { width: 100%; max-width: 185px; margin: 0 auto; display: block; }
-    .g-track { fill: none; stroke: #e2e8f0; stroke-width: 12; stroke-linecap: round; }
+    .g-outer { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.45; }
+    .g-outer.o-pv { stroke: #f59e0b; } .g-outer.o-load { stroke: #2563eb; } .g-outer.o-grid { stroke: #fb923c; } .g-outer.o-batt { stroke: #16a34a; } .g-outer.o-volt { stroke: #0284c7; }
+    .g-track { fill: none; stroke: rgba(148,163,184,0.28); stroke-width: 12; stroke-linecap: round; }
     .g-fill { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
     .g-green { stroke: var(--green); }
     .g-orange { stroke: var(--orange); }
     .g-red { stroke: var(--red); }
     .g-blue { stroke: var(--blue); }
-    .g-disch { stroke: #f97316; }
-    .g-zero-tick { stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; }
+    .g-disch { stroke: #ef4444; }
+    .g-zero-tick { stroke: #64748b; stroke-width: 2.5; stroke-linecap: round; }
     .g-val { font-size: 27px; font-weight: 800; fill: var(--text); text-anchor: middle; }
     .g-val-md { font-size: 23px; }
     .g-unit { font-size: 13px; font-weight: 600; fill: #475569; }
@@ -94,13 +102,13 @@
     .kpi-sub { font-size: 11px; color: #475569; display: flex; justify-content: space-between; gap: 6px; }
 
     .pv4-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-    .pv-box { background: #f8fafc; border: 1px solid var(--line); border-top: 3px solid #38bdf8; border-radius: 10px; padding: 8px 10px; text-align: center; }
+    .pv-box { background: linear-gradient(160deg, #f8fafc 0%, #ffffff 100%); border: 1px solid var(--line); border-top: 3px solid #38bdf8; border-radius: 12px; padding: 9px 10px; text-align: center; box-shadow: 0 2px 8px rgba(15,23,42,0.03); }
     .pv-box.p2 { border-top-color: #f43f5e; }
     .pv-box.p3 { border-top-color: #22c55e; }
     .pv-box.p4 { border-top-color: #eab308; }
-    .pv-box small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
-    .pv-box strong { display: block; font-size: 15px; color: var(--text); margin: 2px 0; }
-    .pv-box span { font-size: 10.5px; color: var(--muted); }
+    .pv-box small { display: block; font-size: 10px; color: var(--muted); font-weight: 800; letter-spacing: .3px; }
+    .pv-box strong { display: block; font-size: 14px; color: var(--text); margin: 4px 0; }
+    .pv-kwh-pill { display: inline-block; margin-top: 2px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #b45309; font-size: 10px; font-weight: 700; }
 
     /* Charts */
     .chart-panel { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafc; }
@@ -123,8 +131,12 @@
 
     /* Inverter Detail 2 Columns */
     .inv2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
-    .inv-unit-card { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-    .inv-unit-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+    .inv-unit-card { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+    .inv-unit-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; cursor: pointer; list-style: none; user-select: none; }
+    .inv-unit-head::-webkit-details-marker { display: none; }
+    .inv-unit-card[open] .inv-unit-head { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+    .inv-chev { font-size: 11px; color: var(--muted); transition: transform .2s; margin-left: 6px; }
+    .inv-unit-card[open] .inv-chev { transform: rotate(180deg); }
     .kv-list { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
     .kv-row { display: flex; justify-content: space-between; border-bottom: 1px dashed #e2e8f0; padding-bottom: 4px; gap: 8px; }
     .kv-row:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -302,7 +314,6 @@
             <span id="m-pill-source" class="badge warn">SOURCE: -</span>
           </div>
           <button id="btnOpenInfo" class="drop-item" type="button">⊞ Info Modul &amp; Log MQTT</button>
-          <button class="drop-item" type="button" onclick="scanAllCells()">↻ Scan Semua 15 Cell</button>
           <button class="drop-item" type="button" onclick="switchTab('tab-guide')">📖 Panduan Entitas</button>
           <div class="drop-meta mono" id="hdr-broker-meta">wss://mqtt.quadrodaya.co.id/mqtt</div>
         </div>
@@ -345,44 +356,48 @@
 
         <!-- 4 Circular Gauges -->
         <div class="gauges-grid">
-          <div class="gauge-item">
+          <div class="gauge-item gi-pv">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-pv" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gDashPvPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="gDashPvVal">0</tspan><tspan class="g-unit" id="gDashPvUnit">W</tspan></text>
               <text x="90" y="108" class="g-sub" id="gDashPvSub">Today 0 kWh</text>
               <text x="90" y="136" class="g-name">TOTAL PV</text>
               <text x="38" y="148" class="g-min">0</text>
-              <text x="142" y="148" class="g-max" id="gDashPvMax">24k</text>
+              <text x="142" y="148" class="g-max" id="gDashPvMax">3k</text>
             </svg>
           </div>
 
-          <div class="gauge-item">
+          <div class="gauge-item gi-load">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-load" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gDashLoadPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-blue" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="gDashLoadVal">0</tspan><tspan class="g-unit" id="gDashLoadUnit">W</tspan></text>
               <text x="90" y="108" class="g-sub" id="gDashLoadSub">Out Today 0 kWh</text>
               <text x="90" y="136" class="g-name">TOTAL LOAD</text>
               <text x="38" y="148" class="g-min">0</text>
-              <text x="142" y="148" class="g-max" id="gDashLoadMax">24k</text>
+              <text x="142" y="148" class="g-max" id="gDashLoadMax">5k</text>
             </svg>
           </div>
 
-          <div class="gauge-item">
+          <div class="gauge-item gi-grid">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-grid" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gDashGridPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="gDashGridVal">0</tspan><tspan class="g-unit" id="gDashGridUnit">W</tspan></text>
               <text x="90" y="108" class="g-sub" id="gDashGridSub">AC Chg 0 kWh</text>
               <text x="90" y="136" class="g-name">GRID PLN</text>
               <text x="38" y="148" class="g-min">0</text>
-              <text x="142" y="148" class="g-max">24k</text>
+              <text x="142" y="148" class="g-max" id="gDashGridMax">3k</text>
             </svg>
           </div>
 
-          <div class="gauge-item">
+          <div class="gauge-item gi-batt">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-batt" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gDashSocPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-green" />
               <text x="90" y="88" class="g-val"><tspan id="gDashSocVal">0</tspan><tspan class="g-unit">%</tspan></text>
@@ -422,17 +437,17 @@
       <!-- Card 2: Chart.js Trend Daya Sistem -->
       <div class="card">
         <div class="chart-head">
-          <span class="panel-title">📈 GRAFIK TREN DAYA REAL-TIME (PV · LOAD · GRID · BATERAI)</span>
+          <span class="panel-title">📈 Grafik Trend</span>
         </div>
         <div class="chart-canvas-wrap">
           <canvas id="powerChart"></canvas>
         </div>
       </div>
 
-      <!-- Card 3: Ringkasan BMS Komunikator -->
+      <!-- Card 3: BMS Komunikator -->
       <div class="card inv-mini-panel">
         <div class="bms-sync-head">
-          <span>🔋 Ringkasan BMS Komunikator (24 Pack Huawei)</span>
+          <span>🔋 BMS Komunikator</span>
           <span id="dashBmsBadge" class="badge idle">OFFLINE</span>
         </div>
         <div class="bms-sync-grid mono">
@@ -449,58 +464,61 @@
       <div class="card">
         <div class="summary-top" style="margin-bottom:8px;">
           <div>
-            <div style="font-size:15px;font-weight:800;">⚡ Dual Growatt SPE12000SE Parallel</div>
+            <div style="font-size:15px;font-weight:800;">⚡ Dual Growat SPE12K</div>
             <div class="muted mono" id="inv-ip-meta">IP Lokal: -</div>
           </div>
           <span id="invPageBadge" class="badge idle">OFFLINE</span>
         </div>
 
         <div class="gauges-grid inv-gauges-3">
-          <div class="gauge-item">
+          <div class="gauge-item gi-pv">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-pv" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gInvPvPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="invTotPvVal">0</tspan><tspan class="g-unit" id="invTotPvUnit">W</tspan></text>
               <text x="90" y="108" class="g-sub" id="invTotPvKwh">0.0 kWh</text>
               <text x="90" y="136" class="g-name">TOTAL PV</text>
               <text x="38" y="148" class="g-min">0</text>
-              <text x="142" y="148" class="g-max">24k</text>
+              <text x="142" y="148" class="g-max" id="gInvPvMax">3k</text>
             </svg>
           </div>
-          <div class="gauge-item">
+          <div class="gauge-item gi-load">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-load" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gInvLoadPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-blue" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="invTotLoadVal">0</tspan><tspan class="g-unit" id="invTotLoadUnit">W</tspan></text>
               <text x="90" y="108" class="g-sub" id="invTotLoadKwh">0.0 kWh · 0%</text>
               <text x="90" y="136" class="g-name">TOTAL LOAD</text>
               <text x="38" y="148" class="g-min">0</text>
-              <text x="142" y="148" class="g-max">24k</text>
+              <text x="142" y="148" class="g-max" id="gInvLoadMax">5k</text>
             </svg>
           </div>
-          <div class="gauge-item">
+          <div class="gauge-item gi-grid">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-grid" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gInvGridPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-green" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="invGridWVal">0</tspan><tspan class="g-unit" id="invGridWUnit">W</tspan></text>
               <text x="90" y="108" class="g-sub" id="invOutHz">230V · 50Hz</text>
               <text x="90" y="136" class="g-name">GRID POWER</text>
               <text x="38" y="148" class="g-min">0</text>
-              <text x="142" y="148" class="g-max">24k</text>
+              <text x="142" y="148" class="g-max" id="gInvGridMax">3k</text>
             </svg>
           </div>
         </div>
 
         <div class="pv4-grid mono">
-          <div class="pv-box p1"><small>INV1 · PV1</small><strong id="pvI1P1W">0 W</strong><span id="pvI1P1V">0 V</span></div>
-          <div class="pv-box p2"><small>INV1 · PV2</small><strong id="pvI1P2W">0 W</strong><span id="pvI1P2V">0 V</span></div>
-          <div class="pv-box p3"><small>INV2 · PV1</small><strong id="pvI2P1W">0 W</strong><span id="pvI2P1V">0 V</span></div>
-          <div class="pv-box p4"><small>INV2 · PV2</small><strong id="pvI2P2W">0 W</strong><span id="pvI2P2V">0 V</span></div>
+          <div class="pv-box p1"><small>INV1 · PV1</small><strong id="pvI1P1WV">0 W / 0 V</strong><span class="pv-kwh-pill">☀️ Today: <b class="i1-pv-today">0 kWh</b></span></div>
+          <div class="pv-box p2"><small>INV1 · PV2</small><strong id="pvI1P2WV">0 W / 0 V</strong><span class="pv-kwh-pill">☀️ Today: <b class="i1-pv-today">0 kWh</b></span></div>
+          <div class="pv-box p3"><small>INV2 · PV1</small><strong id="pvI2P1WV">0 W / 0 V</strong><span class="pv-kwh-pill">☀️ Today: <b class="i2-pv-today">0 kWh</b></span></div>
+          <div class="pv-box p4"><small>INV2 · PV2</small><strong id="pvI2P2WV">0 W / 0 V</strong><span class="pv-kwh-pill">☀️ Today: <b class="i2-pv-today">0 kWh</b></span></div>
         </div>
 
         <div class="inv2-grid">
-          <div class="inv-unit-card">
-            <div class="inv-unit-head"><strong>INVERTER #1 (Master)</strong><span id="i1-pill" class="badge err">OFF</span></div>
+          <details class="inv-unit-card">
+            <summary class="inv-unit-head"><strong>INVERTER #1 (Master)</strong><span><span id="i1-pill" class="badge err">OFF</span><span class="inv-chev">▼</span></span></summary>
             <div class="kv-list mono">
               <div class="kv-row"><span>Sumber Beban</span><strong id="i1-src">-</strong></div>
               <div class="kv-row"><span>Mode Sistem</span><strong id="i1-mode">-</strong></div>
@@ -516,10 +534,10 @@
               <div class="kv-row"><span>PV Today / Total</span><strong id="i1-epv">-</strong></div>
               <div class="kv-row"><span>Jam RTC Inverter</span><strong id="i1-dt">--</strong></div>
             </div>
-          </div>
+          </details>
 
-          <div class="inv-unit-card">
-            <div class="inv-unit-head"><strong>INVERTER #2 (Slave)</strong><span id="i2-pill" class="badge err">OFF</span></div>
+          <details class="inv-unit-card">
+            <summary class="inv-unit-head"><strong>INVERTER #2 (Slave)</strong><span><span id="i2-pill" class="badge err">OFF</span><span class="inv-chev">▼</span></span></summary>
             <div class="kv-list mono">
               <div class="kv-row"><span>Sumber Beban</span><strong id="i2-src">-</strong></div>
               <div class="kv-row"><span>Mode Sistem</span><strong id="i2-mode">-</strong></div>
@@ -535,7 +553,7 @@
               <div class="kv-row"><span>PV Today / Total</span><strong id="i2-epv">-</strong></div>
               <div class="kv-row"><span>Jam RTC Inverter</span><strong id="i2-dt">--</strong></div>
             </div>
-          </div>
+          </details>
         </div>
 
         <div class="chart-panel">
@@ -565,8 +583,9 @@
         </div>
 
         <div class="gauges-grid">
-          <div class="gauge-item">
+          <div class="gauge-item gi-batt">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-batt" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gBmsSocPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-green" />
               <text x="90" y="88" class="g-val"><tspan id="gBmsSocVal">0</tspan><tspan class="g-unit">%</tspan></text>
@@ -576,8 +595,9 @@
               <text x="142" y="148" class="g-max">100</text>
             </svg>
           </div>
-          <div class="gauge-item">
+          <div class="gauge-item gi-volt">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-volt" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
               <path id="gBmsVoltPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-blue" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="gBmsVoltVal">0.0</tspan><tspan class="g-unit">V</tspan></text>
@@ -587,26 +607,30 @@
               <text x="142" y="148" class="g-max">55</text>
             </svg>
           </div>
-          <div class="gauge-item">
+          <div class="gauge-item gi-batt">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-batt" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
-              <path id="gBmsPwrPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
+              <line x1="90" y1="10" x2="90" y2="23" class="g-zero-tick" />
+              <path id="gBmsPwrPath" d="M 90 16.7 A 70 70 0 0 1 145 130" class="g-fill g-green" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="gBmsPwrVal">0</tspan><tspan class="g-unit" id="gBmsPwrUnit">W</tspan></text>
               <text x="90" y="108" class="g-sub" id="gBmsPwrDir">Standby</text>
               <text x="90" y="136" class="g-name">DAYA TOTAL</text>
-              <text x="38" y="148" class="g-min">0</text>
-              <text x="142" y="148" class="g-max">12k</text>
+              <text x="38" y="148" class="g-min" style="fill:#dc2626;" id="gBmsPwrMin">-2k</text>
+              <text x="142" y="148" class="g-max" style="fill:#16a34a;" id="gBmsPwrMax">+2k</text>
             </svg>
           </div>
-          <div class="gauge-item">
+          <div class="gauge-item gi-load">
             <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 28 135 A 78 78 0 1 1 152 135" class="g-outer o-load" />
               <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
-              <path id="gBmsCurrPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
+              <line x1="90" y1="10" x2="90" y2="23" class="g-zero-tick" />
+              <path id="gBmsCurrPath" d="M 90 16.7 A 70 70 0 0 1 145 130" class="g-fill g-blue" />
               <text x="90" y="88" class="g-val g-val-md"><tspan id="gBmsCurrVal">0</tspan><tspan class="g-unit">A</tspan></text>
-              <text x="90" y="108" class="g-sub">Max 200A</text>
+              <text x="90" y="108" class="g-sub" id="gBmsCurrDir">0 = Jam 12</text>
               <text x="90" y="136" class="g-name">ARUS TOTAL</text>
-              <text x="38" y="148" class="g-min">0</text>
-              <text x="142" y="148" class="g-max">200</text>
+              <text x="38" y="148" class="g-min" style="fill:#dc2626;" id="gBmsCurrMin">-50</text>
+              <text x="142" y="148" class="g-max" style="fill:#2563eb;" id="gBmsCurrMax">+50</text>
             </svg>
           </div>
         </div>
@@ -897,6 +921,26 @@ function setArc(elId, pct, colorClass) {
   }
 }
 
+function setBiArc(elId, value, maxAbs, posClass = "g-green") {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const isNeg = value < -0.05;
+  el.setAttribute("d", isNeg ? "M 90 16.7 A 70 70 0 0 0 35 130" : "M 90 16.7 A 70 70 0 0 1 145 130");
+  const len = el.getTotalLength ? el.getTotalLength() : 155;
+  const pct = maxAbs > 0 ? Math.min(100, (Math.abs(value) / maxAbs) * 100) : 0;
+  el.style.strokeDasharray = len;
+  el.style.strokeDashoffset = len * (1 - pct / 100);
+  el.classList.remove("g-green", "g-orange", "g-red", "g-blue", "g-disch");
+  el.classList.add(isNeg ? "g-red" : posClass);
+}
+
+let autoMaxPvKw = 5, autoMaxLoadKw = 5, autoMaxGridKw = 3, autoMaxBmsKw = 3, autoMaxBmsCurr = 50;
+function updateAutoMax(curMax, valAbs, minFloor, stepUnit) {
+  if (valAbs > curMax * 0.90) return Math.ceil((valAbs * 1.2) / stepUnit) * stepUnit;
+  if (valAbs > minFloor * 0.3 && valAbs < curMax * 0.35) return Math.max(minFloor, Math.ceil((valAbs * 1.6) / stepUnit) * stepUnit);
+  return curMax;
+}
+
 function socColor(soc) { return soc <= 15 ? "#ef4444" : (soc <= 50 ? "#facc15" : "#22c55e"); }
 
 function formatSourceLabel(src) {
@@ -948,9 +992,9 @@ const powerChart = new Chart(document.getElementById("powerChart"), {
   data: {
     labels: chartLabels,
     datasets: [
-      { label: "PV (kW)", data: chartData.pv, borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.10)", fill: true, tension: 0.25, pointRadius: 1.5 },
+      { label: "PV (kW)", data: chartData.pv, borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.12)", fill: true, tension: 0.25, pointRadius: 1.5 },
       { label: "Load (kW)", data: chartData.load, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.10)", fill: true, tension: 0.25, pointRadius: 1.5 },
-      { label: "Grid (kW)", data: chartData.grid, borderColor: "#fb923c", tension: 0.25, pointRadius: 1 },
+      { label: "Grid (kW)", data: chartData.grid, borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,0.08)", tension: 0.25, pointRadius: 1.5 },
       { label: "Baterai (kW)", data: chartData.batt, borderColor: "#16a34a", tension: 0.25, pointRadius: 1 }
     ]
   },
@@ -1064,12 +1108,14 @@ function renderEnergy(e) {
     setText("i1-epv", `${e.inverter_1.pv_energy_today_kwh ?? 0} / ${e.inverter_1.pv_energy_total_kwh ?? 0} kWh`);
     setText("i1-dt", e.inverter_1.inverter_datetime || "--");
     setText("rtc-i1", e.inverter_1.inverter_datetime || "--");
+    document.querySelectorAll(".i1-pv-today").forEach(el => { el.textContent = `${e.inverter_1.pv_energy_today_kwh ?? 0} kWh`; });
     invPvBarChart.data.datasets[1].data[0] = Number(e.inverter_1.pv_energy_today_kwh ?? 0);
   }
   if (e.inverter_2) {
     setText("i2-epv", `${e.inverter_2.pv_energy_today_kwh ?? 0} / ${e.inverter_2.pv_energy_total_kwh ?? 0} kWh`);
     setText("i2-dt", e.inverter_2.inverter_datetime || "--");
     setText("rtc-i2", e.inverter_2.inverter_datetime || "--");
+    document.querySelectorAll(".i2-pv-today").forEach(el => { el.textContent = `${e.inverter_2.pv_energy_today_kwh ?? 0} kWh`; });
     invPvBarChart.data.datasets[1].data[2] = Number(e.inverter_2.pv_energy_today_kwh ?? 0);
   }
   invPvBarChart.update("none");
@@ -1082,7 +1128,7 @@ function renderTelemetry(d) {
   const fw = d.fw_version || d.firmware_version || "-";
   const ip = d.ip_sta || d.ip_address || "-";
   setText("info-inv", `${ip} / ${fw}`);
-  setText("inv-ip-meta", `IP Lokal: ${ip} · FW: ${fw}`);
+  setText("inv-ip-meta", `IP Lokal: ${ip}`);
 
   const srcCls = d.load_source === "battery" ? "ok" : (d.load_source === "grid" || d.load_source === "pv_and_grid" ? "warn" : "err");
   setStatusPill("pill-source", "SOURCE: " + formatSourceLabel(d.load_source), srcCls);
@@ -1093,14 +1139,21 @@ function renderTelemetry(d) {
   const battW = Number(d.total_battery_power_w ?? 0);
   const soc   = Number(d.battery_soc_pct ?? 0);
 
-  // Gauges Tab Utama
+  // Gauges Tab Utama (with auto-scale)
+  autoMaxPvKw   = updateAutoMax(autoMaxPvKw, pvW / 1000, 3, 1);
+  autoMaxLoadKw = updateAutoMax(autoMaxLoadKw, loadW / 1000, 3, 1);
+  autoMaxGridKw = updateAutoMax(autoMaxGridKw, gridW / 1000, 3, 1);
+  setText("gDashPvMax", `${autoMaxPvKw}k`);
+  setText("gDashLoadMax", `${autoMaxLoadKw}k`);
+  setText("gDashGridMax", `${autoMaxGridKw}k`);
+
   const gp = fmtGaugeSplit(pvW), gl = fmtGaugeSplit(loadW), gg = fmtGaugeSplit(gridW);
   setText("gDashPvVal", gp.val); setText("gDashPvUnit", gp.unit);
-  setArc("gDashPvPath", (pvW / 24000) * 100, "g-orange");
+  setArc("gDashPvPath", (pvW / (autoMaxPvKw * 1000)) * 100, "g-orange");
   setText("gDashLoadVal", gl.val); setText("gDashLoadUnit", gl.unit);
-  setArc("gDashLoadPath", (loadW / 24000) * 100, "g-blue");
+  setArc("gDashLoadPath", (loadW / (autoMaxLoadKw * 1000)) * 100, "g-blue");
   setText("gDashGridVal", gg.val); setText("gDashGridUnit", gg.unit);
-  setArc("gDashGridPath", (gridW / 24000) * 100, gridW > 100 ? "g-orange" : "g-green");
+  setArc("gDashGridPath", (gridW / (autoMaxGridKw * 1000)) * 100, gridW > 100 ? "g-orange" : "g-green");
   setText("gDashSocVal", soc);
   setText("gDashBattSub", `${d.battery_voltage_v ?? "-"} V · ${fmtPower(battW)}`);
   setArc("gDashSocPath", soc, soc < 25 ? "g-orange" : "g-green");
@@ -1125,25 +1178,28 @@ function renderTelemetry(d) {
   modeBadge.className = "badge " + (d.load_source === "battery" ? "ok" : (d.load_source === "grid" || d.load_source === "pv_and_grid" ? "warn" : (d.load_source === "fault" ? "err" : "idle")));
   setText("dash-updated", `Last update: ${nowStr}`);
 
-  // Tab Inverter Gauges & PV Boxes
+  // Tab Inverter Gauges & PV Boxes (with auto-scale & double-ring gradient)
   setText("invTotPvVal", gp.val); setText("invTotPvUnit", gp.unit);
-  setArc("gInvPvPath", (pvW / 24000) * 100, "g-orange");
+  setText("gInvPvMax", `${autoMaxPvKw}k`);
+  setArc("gInvPvPath", (pvW / (autoMaxPvKw * 1000)) * 100, "g-orange");
   setText("invTotLoadVal", gl.val); setText("invTotLoadUnit", gl.unit);
   setText("invTotLoadKwh", `Load ${d.average_load_pct ?? 0}%`);
-  setArc("gInvLoadPath", (loadW / 24000) * 100, "g-blue");
+  setText("gInvLoadMax", `${autoMaxLoadKw}k`);
+  setArc("gInvLoadPath", (loadW / (autoMaxLoadKw * 1000)) * 100, "g-blue");
   setText("invGridWVal", gg.val); setText("invGridWUnit", gg.unit);
   setText("invOutHz", `${Number(d.grid_voltage_v ?? 0).toFixed(0)}V · ${d.grid_frequency_hz ?? 0}Hz`);
-  setArc("gInvGridPath", (gridW / 24000) * 100, gridW > 100 ? "g-orange" : "g-green");
+  setText("gInvGridMax", `${autoMaxGridKw}k`);
+  setArc("gInvGridPath", (gridW / (autoMaxGridKw * 1000)) * 100, gridW > 100 ? "g-orange" : "g-green");
 
   const ipb = document.getElementById("invPageBadge");
   ipb.textContent = (d.active_units ?? 0) > 0 ? "ONLINE" : "OFFLINE";
   ipb.className = "badge " + ((d.active_units ?? 0) > 0 ? "ok" : "err");
 
   const i1 = d.inverter_1 || {}, i2 = d.inverter_2 || {};
-  setText("pvI1P1W", fmtPower(i1.pv1_power_w)); setText("pvI1P1V", `${i1.pv1_voltage_v ?? 0} V`);
-  setText("pvI1P2W", fmtPower(i1.pv2_power_w)); setText("pvI1P2V", `${i1.pv2_voltage_v ?? 0} V`);
-  setText("pvI2P1W", fmtPower(i2.pv1_power_w)); setText("pvI2P1V", `${i2.pv1_voltage_v ?? 0} V`);
-  setText("pvI2P2W", fmtPower(i2.pv2_power_w)); setText("pvI2P2V", `${i2.pv2_voltage_v ?? 0} V`);
+  setText("pvI1P1WV", `${fmtPower(i1.pv1_power_w)} / ${i1.pv1_voltage_v ?? 0} V`);
+  setText("pvI1P2WV", `${fmtPower(i1.pv2_power_w)} / ${i1.pv2_voltage_v ?? 0} V`);
+  setText("pvI2P1WV", `${fmtPower(i2.pv1_power_w)} / ${i2.pv1_voltage_v ?? 0} V`);
+  setText("pvI2P2WV", `${fmtPower(i2.pv2_power_w)} / ${i2.pv2_voltage_v ?? 0} V`);
 
   invPvBarChart.data.datasets[0].data = [Number(i1.pv1_power_w ?? 0), Number(i1.pv2_power_w ?? 0), Number(i2.pv1_power_w ?? 0), Number(i2.pv2_power_w ?? 0)];
   invPvBarChart.update("none");
@@ -1177,7 +1233,7 @@ function renderBmsSummary(b) {
   const bpb = document.getElementById("bmsPageBadge");
   bpb.textContent = "ONLINE"; bpb.className = "badge ok";
 
-  setText("bms-meta", `IP Lokal: ${b.ip_sta || "-"} · FW: ${b.fw_version || "-"}`);
+  setText("bms-meta", `IP Lokal: ${b.ip_sta || "-"}`);
   setText("info-bms", `${b.ip_sta || "-"} / ${b.fw_version || "-"}`);
   setText("info-bms-rh", `${b.rssi ?? "-"} dBm / ${b.free_heap ?? "-"} B`);
   setText("info-bms-up", `${b.uptime_s ?? "-"} s`);
@@ -1190,14 +1246,22 @@ function renderBmsSummary(b) {
   setText("gBmsVoltVal", v.toFixed(1));
   setArc("gBmsVoltPath", ((v - 44) / 11) * 100, "g-blue");
 
+  autoMaxBmsKw   = updateAutoMax(autoMaxBmsKw, Math.abs(w) / 1000, 2, 0.5);
+  autoMaxBmsCurr = updateAutoMax(autoMaxBmsCurr, Math.abs(a), 30, 10);
+  setText("gBmsPwrMin", `-${autoMaxBmsKw.toFixed(1)}k`);
+  setText("gBmsPwrMax", `+${autoMaxBmsKw.toFixed(1)}k`);
+  setText("gBmsCurrMin", `-${Math.round(autoMaxBmsCurr)}`);
+  setText("gBmsCurrMax", `+${Math.round(autoMaxBmsCurr)}`);
+
   const gw = fmtGaugeSplit(Math.abs(w));
   setText("gBmsPwrVal", (w < -10 ? "-" : "") + gw.val);
   setText("gBmsPwrUnit", gw.unit);
-  setText("gBmsPwrDir", w > 10 ? "Charge" : (w < -10 ? "Discharge" : "Standby"));
-  setArc("gBmsPwrPath", (Math.abs(w) / 12000) * 100, w < -10 ? "g-orange" : "g-green");
+  setText("gBmsPwrDir", w > 10 ? "↑ Charge" : (w < -10 ? "↓ Discharge" : "Standby"));
+  setBiArc("gBmsPwrPath", w / 1000, autoMaxBmsKw, "g-green");
 
   setText("gBmsCurrVal", a.toFixed(1));
-  setArc("gBmsCurrPath", (Math.abs(a) / 200) * 100, a < -0.5 ? "g-orange" : "g-green");
+  setText("gBmsCurrDir", a > 0.2 ? "↑ Charge" : (a < -0.2 ? "↓ Discharge" : "Standby"));
+  setBiArc("gBmsCurrPath", a, autoMaxBmsCurr, "g-blue");
 
   setText("bms-packs", `${b.active_packs ?? 0}/24 Pack`);
 
