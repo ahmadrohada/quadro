@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AddMedia PLTS · Quadro Monitor</title>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --line: #e2e8f0; --text: #0f172a;
+      --muted: #64748b; --green: #16a34a; --green-soft: #dcfce7;
+      --orange: #f59e0b; --red: #dc2626; --blue: #2563eb;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    }
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.4; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 14px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    /* Header Bar */
+    .mqtt-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 16px; margin-bottom: 12px; }
+    .mqtt-brand { display: flex; align-items: center; gap: 10px; }
+    .mqtt-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .mqtt-dot.online { background: var(--green); box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.16); }
+    .mqtt-dot.offline { background: var(--red); }
+    .mqtt-title { font-size: 14px; font-weight: 800; letter-spacing: 0.2px; }
+    .mqtt-sub { font-size: 11.5px; color: var(--muted); }
+    .header-menu-wrap { position: relative; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-menu-icon { background: #f1f5f9; border: 1px solid #cbd5e1; color: var(--text); border-radius: 9px; padding: 5px 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .header-dropdown { position: absolute; right: 0; top: calc(100% + 8px); width: 245px; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16); padding: 8px; z-index: 60; display: flex; flex-direction: column; gap: 4px; }
+    .mobile-status-grid { display: none; grid-template-columns: 1fr 1fr; gap: 5px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+    .mobile-status-grid .badge { justify-content: center; font-size: 10px; padding: 4px 6px; }
+    .drop-item { width: 100%; text-align: left; background: #f8fafc; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .drop-item:hover { background: #eff6ff; border-color: #93c5fd; }
+    .drop-meta { font-size: 10px; color: var(--muted); padding: 4px 6px 2px; word-break: break-all; }
+
+    /* Badges & Buttons */
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge.ok, .badge.charging { background: var(--green-soft); color: #15803d; }
+    .badge.warn { background: #fef3c7; color: #b45309; }
+    .badge.err, .badge.discharging { background: #fee2e2; color: #b91c1c; }
+    .badge.idle { background: #e2e8f0; color: #334155; }
+    .fw-pill { background: #f1f5f9; color: #334155; border: 1px solid var(--line); padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+    .btn { border: 0; background: var(--blue); color: #fff; font-weight: 700; font-size: 12px; padding: 8px 14px; border-radius: 9px; cursor: pointer; transition: opacity .15s; }
+    .btn:hover { opacity: .92; }
+    .btn.warn { background: var(--orange); color: #0f172a; }
+    .btn.danger { background: var(--red); }
+    .btn.ghost { background: #fff; color: var(--text); border: 1px solid var(--line); }
+    .btn.small { padding: 5px 10px; font-size: 11px; }
+
+    /* Top Navigation Tabs */
+    .top-nav-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .nav-tab-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; background: #fff; border: 1px solid #cbd5e1; color: #334155; border-radius: 12px; padding: 8px 6px; cursor: pointer; transition: all .15s; }
+    .nav-tab-title { font-size: 12.5px; font-weight: 800; }
+    .nav-tab-meta { font-size: 10px; font-weight: 600; color: var(--muted); }
+    .nav-tab-btn.active { background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; border-color: #0f172a; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15); }
+    .nav-tab-btn.active .nav-tab-meta { color: #cbd5e1; }
+
+    /* Summary & Gauges */
+    .summary-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .sum-top-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .gauges-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: center; margin: 6px 0 12px; }
+    .inv-gauges-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gauge-svg { width: 100%; max-width: 185px; margin: 0 auto; display: block; }
+    .g-track { fill: none; stroke: #e2e8f0; stroke-width: 12; stroke-linecap: round; }
+    .g-fill { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
+    .g-green { stroke: var(--green); }
+    .g-orange { stroke: var(--orange); }
+    .g-red { stroke: var(--red); }
+    .g-blue { stroke: var(--blue); }
+    .g-disch { stroke: #f97316; }
+    .g-zero-tick { stroke: #94a3b8; stroke-width: 2; stroke-linecap: round; }
+    .g-val { font-size: 27px; font-weight: 800; fill: var(--text); text-anchor: middle; }
+    .g-val-md { font-size: 23px; }
+    .g-unit { font-size: 13px; font-weight: 600; fill: #475569; }
+    .g-sub { font-size: 10.5px; fill: var(--muted); text-anchor: middle; font-weight: 600; }
+    .g-name { font-size: 10.5px; fill: #475569; text-anchor: middle; font-weight: 800; letter-spacing: 0.5px; }
+    .g-min, .g-max { font-size: 10px; fill: var(--muted); text-anchor: middle; font-weight: 600; }
+
+    /* KPI / Sync / PV Boxes */
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi-card { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; padding: 10px 12px; }
+    .kpi-card.c-pv { border-left-color: #f59e0b; }
+    .kpi-card.c-grid { border-left-color: #fb923c; }
+    .kpi-card.c-load { border-left-color: #0284c7; }
+    .kpi-card.c-batt { border-left-color: #16a34a; }
+    .kpi-card small { display: block; font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: .3px; }
+    .kpi-card strong { display: block; font-size: 18px; font-weight: 800; margin: 3px 0; color: var(--text); }
+    .kpi-sub { font-size: 11px; color: #475569; display: flex; justify-content: space-between; gap: 6px; }
+
+    .pv4-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .pv-box { background: #f8fafc; border: 1px solid var(--line); border-top: 3px solid #38bdf8; border-radius: 10px; padding: 8px 10px; text-align: center; }
+    .pv-box.p2 { border-top-color: #f43f5e; }
+    .pv-box.p3 { border-top-color: #22c55e; }
+    .pv-box.p4 { border-top-color: #eab308; }
+    .pv-box small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+    .pv-box strong { display: block; font-size: 15px; color: var(--text); margin: 2px 0; }
+    .pv-box span { font-size: 10.5px; color: var(--muted); }
+
+    /* Charts */
+    .chart-panel { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafc; }
+    .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .panel-title { font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: #334155; }
+    .chart-metric-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chart-metric-btn { border: 1px solid #cbd5e1; background: #fff; color: #475569; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .chart-metric-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .chart-canvas-wrap { position: relative; width: 100%; height: 220px; }
+    .chart-canvas-wrap.sm { height: 155px; }
+
+    /* Mini Sync Panels */
+    .bms-sync-panel { margin-top: 10px; padding: 10px 12px; background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; }
+    .inv-mini-panel { background: #f0f9ff; border-color: #bae6fd; }
+    .bms-sync-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+    .bms-sync-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .bms-sync-item { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+    .bms-sync-item small { display: block; font-size: 9.5px; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+    .bms-sync-item strong { font-size: 12px; color: var(--text); }
+
+    /* Inverter Detail 2 Columns */
+    .inv2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .inv-unit-card { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .inv-unit-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+    .kv-list { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+    .kv-row { display: flex; justify-content: space-between; border-bottom: 1px dashed #e2e8f0; padding-bottom: 4px; gap: 8px; }
+    .kv-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .kv-row span { color: var(--muted); }
+    .kv-row strong { color: var(--text); text-align: right; }
+
+    /* Rack Cabinet & Battery Views */
+    .section-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .section-bar h2 { font-size: 15px; font-weight: 800; }
+    .view-toggle { display: inline-flex; background: #e2e8f0; border-radius: 10px; padding: 3px; gap: 3px; }
+    .toggle-btn { border: 0; background: transparent; padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 8px; color: #475569; cursor: pointer; }
+    .toggle-btn.active { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    .rack-cabinets-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .rack-cabinets-wrap.single-rack { grid-template-columns: 1fr; }
+    .rack-cabinet { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+    .rack-cabinet.r1 { border-top: 4px solid #2563eb; }
+    .rack-cabinet.r2 { border-top: 4px solid #10b981; }
+    .rack-cab-head { padding: 12px 14px; background: #f8fafc; border-bottom: 1px solid var(--line); }
+    .rack-cab-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .rack-cab-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; }
+    .rack-cab-sub { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .rack-rings-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .ring-card { position: relative; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; }
+    .ring-svg { width: 64px; height: 64px; transform: rotate(-90deg); }
+    .rk-track { fill: none; stroke: #e2e8f0; stroke-width: 6; }
+    .rk-fill { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 182.2; stroke-dashoffset: 182.2; transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
+    .rk-blue { stroke: #2563eb; } .rk-emerald { stroke: #10b981; } .rk-green { stroke: #22c55e; } .rk-disch { stroke: #f97316; }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .ring-center strong { font-size: 11px; color: var(--text); line-height: 1.1; }
+    .ring-center small { font-size: 9px; color: var(--muted); font-weight: 700; }
+
+    .rack-slot-list { padding: 10px; display: flex; flex-direction: column; gap: 7px; background: #f1f5f9; }
+    .rack-module { display: grid; grid-template-columns: 155px 1fr auto; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-left: 4px solid #22c55e; border-radius: 10px; padding: 8px 10px; cursor: pointer; transition: transform .12s, border-color .15s; }
+    .rack-module:hover { transform: translateY(-1px); border-color: #60a5fa; }
+    .rack-module.is-discharging { border-left-color: #f97316; }
+    .rack-module.is-idle { border-left-color: #38bdf8; }
+    .rack-module.is-offline { border-left-color: #ef4444; opacity: 0.65; background: #f8fafc; }
+    .rm-name { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+    .rm-meta { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .rm-cycle-pill { background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .b-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .b-dot.online { background: #22c55e; box-shadow: 0 0 0 2px rgba(34,197,94,.22); }
+    .b-dot.offline { background: #ef4444; }
+    .rm-soc-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+    .rm-soc-bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .rm-soc-fill { height: 100%; transition: width .35s ease; }
+    .rm-soc-txt { font-size: 11px; font-weight: 700; min-width: 34px; text-align: right; }
+    .rm-metrics { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: #475569; }
+    .rm-metrics strong { color: var(--text); }
+    .rm-right { text-align: right; font-size: 11px; }
+    .rm-delta { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); }
+    .b-pill-chg { background: #dcfce7; color: #15803d; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .b-pill-dis { background: #fef3c7; color: #b45309; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .b-pill-idle { background: #e2e8f0; color: #475569; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .b-pill-off { background: #fee2e2; color: #b91c1c; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+
+    /* Tables & Forms (Settings + Pack Table + Guide) */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { background: #f8fafc; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; }
+    tr.pack-row:hover { background: #f8fafc; cursor: pointer; }
+    .cur-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #f1f5f9; border: 1px solid var(--line); font-size: 11.5px; font-weight: 700; color: #1d4ed8; }
+    /* Parameter Cards (Desktop Grid & Mobile-Friendly) */
+    .param-list-cards { display: flex; flex-direction: column; gap: 8px; }
+    .param-card { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr; gap: 10px; align-items: center; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .param-card-vals { display: flex; gap: 8px; flex-wrap: wrap; }
+    .param-card-vals .val-chip { display: flex; flex-direction: column; gap: 2px; }
+    .param-card-vals small { font-size: 9.5px; color: var(--muted); font-weight: 700; }
+    .param-ctrl { display: flex; gap: 6px; align-items: center; }
+    .param-ctrl input, .param-ctrl select { flex: 1; min-width: 0; }
+    .param-ctrl button { white-space: nowrap; flex-shrink: 0; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #fff; color: var(--text); }
+    label { display: block; font-size: 11.5px; font-weight: 600; color: #475569; margin: 6px 0 4px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .gate { max-width: 440px; margin: 24px auto; text-align: center; }
+    .pw-row { display: flex; gap: 8px; margin-top: 12px; }
+    .msg { font-size: 12px; margin-top: 8px; font-weight: 600; color: var(--blue); }
+    .err-txt { color: var(--red); }
+
+    /* Modals (Detail 15 Cell + Info Modul) */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
+    .modal-box { width: 100%; max-width: 780px; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 18px; padding: 16px 18px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .dot-live { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+    .close-btn { border: 0; background: transparent; font-size: 24px; color: var(--muted); cursor: pointer; line-height: 1; }
+    .modal-hero { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; background: linear-gradient(135deg, #ecfdf5 0%, #f8fafc 100%); border: 1px solid #d1fae5; border-radius: 14px; padding: 12px 16px; margin-bottom: 10px; }
+    .big-batt { position: relative; width: 136px; height: 58px; border: 2.5px solid #94a3b8; border-radius: 10px; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .big-batt::after { content: ""; position: absolute; right: -8px; width: 6px; height: 22px; background: #94a3b8; border-radius: 0 4px 4px 0; }
+    .big-batt-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #f59e0b 0%, #fde047 100%); }
+    .big-batt-text { position: relative; z-index: 1; font-size: 22px; font-weight: 800; color: var(--text); }
+    .hero-w { font-size: 26px; font-weight: 800; color: var(--green); line-height: 1.1; }
+    .hero-eta { display: inline-block; margin-top: 6px; background: #fff; border: 1px solid var(--line); padding: 3px 10px; border-radius: 999px; font-size: 11px; color: #475569; }
+    .modal-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .stat-tile { display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .ring-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+    .ring-blue { background: #dbeafe; color: #1d4ed8; } .ring-green { background: #dcfce7; color: #15803d; } .ring-purple { background: #ede9fe; color: #6d28d9; } .ring-teal { background: #ccfbf1; color: #0f766e; }
+    .tile-val { font-size: 14px; font-weight: 800; } .tile-sub { font-size: 10px; color: var(--muted); }
+    .modal-panel { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .flow-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+    .flow-box { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+    .flow-title { font-size: 10px; font-weight: 800; color: #475569; margin-bottom: 3px; }
+    .flow-row { display: inline-flex; gap: 4px; margin-right: 8px; font-size: 11.5px; }
+    .flow-mid { text-align: center; min-width: 60px; }
+    .flow-loss { font-size: 12px; font-weight: 800; color: #d97706; }
+    .cell-bars { display: grid; grid-template-columns: repeat(15, 1fr); gap: 5px; align-items: end; height: 80px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+    .bar-fill { width: 100%; min-height: 8px; border-radius: 4px 4px 2px 2px; background: #22c55e; }
+    .bar-fill.is-max { border: 2px solid #2563eb; } .bar-fill.is-min { border: 2px solid #dc2626; }
+    .bar-idx { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+    .cell-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .cell-card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+    .cell-card.is-max { border-color: #2563eb; background: #eff6ff; }
+    .cell-card.is-min { border-color: #dc2626; background: #fef2f2; }
+    .cell-card-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+    .cell-mv { font-size: 13px; font-weight: 800; }
+    .raw-log { background: #0f172a; color: #cbd5e1; border-radius: 10px; padding: 10px; font-size: 11px; max-height: 180px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+
+    .credit { text-align: center; font-size: 11.5px; color: var(--muted); padding: 10px 0 18px; }
+
+    @media (max-width: 900px) {
+      .gauges-grid, .kpi-grid-4, .bms-sync-grid, .rack-cabinets-wrap, .inv2-grid, .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .param-card { grid-template-columns: 1fr; gap: 8px; }
+      .top-nav-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+      .nav-tab-meta { display: none; }
+    }
+    @media (max-width: 600px) {
+      .container { padding: 8px; }
+      .mqtt-bar { flex-wrap: nowrap; padding: 10px 12px; margin-bottom: 8px; }
+      .mqtt-sub, .hdr-desk-pill { display: none !important; }
+      .mobile-status-grid { display: grid; }
+      .gauges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .inv-gauges-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+      .kpi-grid-4, .bms-sync-grid, .inv2-grid, .form-grid-2 { grid-template-columns: 1fr; }
+      .pv4-grid, .form-grid-3, .modal-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .stat-tile { padding: 6px 8px; gap: 6px; }
+      .ring-icon { width: 28px; height: 28px; font-size: 12px; }
+      .tile-val { font-size: 13px; }
+      .rack-cabinets-wrap { grid-template-columns: 1fr; }
+      .rack-rings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rack-module { grid-template-columns: 1fr; gap: 6px; }
+      .cell-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .top-nav-tabs { gap: 4px; }
+      .nav-tab-title { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="card mqtt-bar">
+      <div class="mqtt-brand">
+        <span id="mqttDot" class="mqtt-dot offline"></span>
+        <div>
+          <div class="mqtt-title">AddMedia PLTS · Quadro Monitor</div>
+          <div class="mqtt-sub" id="hero-meta">Dual Growatt 12kW · 24 Pack Huawei BMS</div>
+        </div>
+      </div>
+      <div class="header-menu-wrap">
+        <span id="pill-mqtt" class="badge err hdr-desk-pill">MQTT: OFF</span>
+        <span id="pill-dev" class="badge err hdr-desk-pill">INV: OFF</span>
+        <span id="pill-bms" class="badge err hdr-desk-pill">BMS: OFF</span>
+        <span id="pill-source" class="badge warn hdr-desk-pill">SOURCE: -</span>
+        <button id="btnMenuToggle" class="btn-menu-icon" type="button" aria-label="Menu">☰</button>
+        <div id="headerDropdown" class="header-dropdown hidden">
+          <div class="mobile-status-grid">
+            <span id="m-pill-mqtt" class="badge err">MQTT: OFF</span>
+            <span id="m-pill-dev" class="badge err">INV: OFF</span>
+            <span id="m-pill-bms" class="badge err">BMS: OFF</span>
+            <span id="m-pill-source" class="badge warn">SOURCE: -</span>
+          </div>
+          <button id="btnOpenInfo" class="drop-item" type="button">⊞ Info Modul &amp; Log MQTT</button>
+          <button class="drop-item" type="button" onclick="scanAllCells()">↻ Scan Semua 15 Cell</button>
+          <button class="drop-item" type="button" onclick="switchTab('tab-guide')">📖 Panduan Entitas</button>
+          <div class="drop-meta mono" id="hdr-broker-meta">wss://mqtt.quadrodaya.co.id/mqtt</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOP NAVIGATION TABS -->
+    <nav class="top-nav-tabs" role="tablist">
+      <button class="nav-tab-btn active" data-tab="tab-dash" type="button">
+        <span class="nav-tab-title">📊 UTAMA</span>
+        <span class="nav-tab-meta mono" id="tabMetaDash">PV 0W · Load 0W</span>
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-inv" type="button">
+        <span class="nav-tab-title">⚡ INVERTER</span>
+        <span class="nav-tab-meta mono" id="tabMetaInv">0/2 Online</span>
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-bms" type="button">
+        <span class="nav-tab-title">🔋 BATERAI</span>
+        <span class="nav-tab-meta mono" id="tabMetaBms">0% · 0.0V · 0/24</span>
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-settings" type="button">
+        <span class="nav-tab-title">⚙️ SETTING</span>
+        <span class="nav-tab-meta">Parameter &amp; OTA</span>
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-guide" type="button">
+        <span class="nav-tab-title">📖 PANDUAN</span>
+        <span class="nav-tab-meta">Entitas</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: UTAMA (DASHBOARD) -->
+    <section id="tab-dash" class="tab-panel">
+      <div class="card">
+        <div class="summary-top">
+          <div>
+            <span id="dash-mode-badge" class="badge idle">⚡ Menunggu data...</span>
+            <div id="dash-updated" class="muted" style="font-size:11px;margin-top:4px;">Last update: --</div>
+          </div>
+        </div>
+
+        <!-- 4 Circular Gauges -->
+        <div class="gauges-grid">
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gDashPvPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="gDashPvVal">0</tspan><tspan class="g-unit" id="gDashPvUnit">W</tspan></text>
+              <text x="90" y="108" class="g-sub" id="gDashPvSub">Today 0 kWh</text>
+              <text x="90" y="136" class="g-name">TOTAL PV</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max" id="gDashPvMax">24k</text>
+            </svg>
+          </div>
+
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gDashLoadPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-blue" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="gDashLoadVal">0</tspan><tspan class="g-unit" id="gDashLoadUnit">W</tspan></text>
+              <text x="90" y="108" class="g-sub" id="gDashLoadSub">Out Today 0 kWh</text>
+              <text x="90" y="136" class="g-name">TOTAL LOAD</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max" id="gDashLoadMax">24k</text>
+            </svg>
+          </div>
+
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gDashGridPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="gDashGridVal">0</tspan><tspan class="g-unit" id="gDashGridUnit">W</tspan></text>
+              <text x="90" y="108" class="g-sub" id="gDashGridSub">AC Chg 0 kWh</text>
+              <text x="90" y="136" class="g-name">GRID PLN</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max">24k</text>
+            </svg>
+          </div>
+
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gDashSocPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-green" />
+              <text x="90" y="88" class="g-val"><tspan id="gDashSocVal">0</tspan><tspan class="g-unit">%</tspan></text>
+              <text x="90" y="108" class="g-sub" id="gDashBattSub">0 V · 0 W</text>
+              <text x="90" y="136" class="g-name">SOC BATT</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max">100</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards (kW & kWh) -->
+        <div class="kpi-grid-4 mono">
+          <div class="kpi-card c-pv">
+            <small>PV SOLAR (TOTAL)</small>
+            <strong id="d-pv-kw">0 W</strong>
+            <div class="kpi-sub"><span>Today: <b id="d-pv-today">0 kWh</b></span><span>Total: <b id="d-pv-all">0 kWh</b></span></div>
+          </div>
+          <div class="kpi-card c-grid">
+            <small>GRID PLN (TOTAL)</small>
+            <strong id="d-grid-kw">0 W</strong>
+            <div class="kpi-sub"><span>Chg Today: <b id="d-ac-today">0 kWh</b></span><span>Total: <b id="d-ac-all">0 kWh</b></span></div>
+          </div>
+          <div class="kpi-card c-load">
+            <small>INVERTER LOAD (TOTAL)</small>
+            <strong id="d-inv-kw">0 W</strong>
+            <div class="kpi-sub"><span>Today: <b id="d-out-today">0 kWh</b></span><span>Total: <b id="d-out-all">0 kWh</b></span></div>
+          </div>
+          <div class="kpi-card c-batt">
+            <small>BATERAI INVERTER</small>
+            <strong id="d-batt-kw">0 W</strong>
+            <div class="kpi-sub"><span id="d-batt-sv">-% / -V</span><span>Dischg: <b id="d-dis-today">0 kWh</b></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Chart.js Trend Daya Sistem -->
+      <div class="card">
+        <div class="chart-head">
+          <span class="panel-title">📈 GRAFIK TREN DAYA REAL-TIME (PV · LOAD · GRID · BATERAI)</span>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="powerChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Card 3: Ringkasan BMS Komunikator -->
+      <div class="card inv-mini-panel">
+        <div class="bms-sync-head">
+          <span>🔋 Ringkasan BMS Komunikator (24 Pack Huawei)</span>
+          <span id="dashBmsBadge" class="badge idle">OFFLINE</span>
+        </div>
+        <div class="bms-sync-grid mono">
+          <div class="bms-sync-item"><small>TEGANGAN / ARUS</small><strong id="dashBmsVI">- V / - A</strong></div>
+          <div class="bms-sync-item"><small>DAYA BMS / SOC</small><strong id="dashBmsWS">0 W · -%</strong></div>
+          <div class="bms-sync-item"><small>RACK 1 (P/A/SOC)</small><strong id="dashBmsR1">-</strong></div>
+          <div class="bms-sync-item"><small>RACK 2 (P/A/SOC)</small><strong id="dashBmsR2">-</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVERTER PARALEL -->
+    <section id="tab-inv" class="tab-panel hidden">
+      <div class="card">
+        <div class="summary-top" style="margin-bottom:8px;">
+          <div>
+            <div style="font-size:15px;font-weight:800;">⚡ Dual Growatt SPE12000SE Parallel</div>
+            <div class="muted mono" id="inv-ip-meta">IP Lokal: -</div>
+          </div>
+          <span id="invPageBadge" class="badge idle">OFFLINE</span>
+        </div>
+
+        <div class="gauges-grid inv-gauges-3">
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gInvPvPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="invTotPvVal">0</tspan><tspan class="g-unit" id="invTotPvUnit">W</tspan></text>
+              <text x="90" y="108" class="g-sub" id="invTotPvKwh">0.0 kWh</text>
+              <text x="90" y="136" class="g-name">TOTAL PV</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max">24k</text>
+            </svg>
+          </div>
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gInvLoadPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-blue" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="invTotLoadVal">0</tspan><tspan class="g-unit" id="invTotLoadUnit">W</tspan></text>
+              <text x="90" y="108" class="g-sub" id="invTotLoadKwh">0.0 kWh · 0%</text>
+              <text x="90" y="136" class="g-name">TOTAL LOAD</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max">24k</text>
+            </svg>
+          </div>
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gInvGridPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-green" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="invGridWVal">0</tspan><tspan class="g-unit" id="invGridWUnit">W</tspan></text>
+              <text x="90" y="108" class="g-sub" id="invOutHz">230V · 50Hz</text>
+              <text x="90" y="136" class="g-name">GRID POWER</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max">24k</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="pv4-grid mono">
+          <div class="pv-box p1"><small>INV1 · PV1</small><strong id="pvI1P1W">0 W</strong><span id="pvI1P1V">0 V</span></div>
+          <div class="pv-box p2"><small>INV1 · PV2</small><strong id="pvI1P2W">0 W</strong><span id="pvI1P2V">0 V</span></div>
+          <div class="pv-box p3"><small>INV2 · PV1</small><strong id="pvI2P1W">0 W</strong><span id="pvI2P1V">0 V</span></div>
+          <div class="pv-box p4"><small>INV2 · PV2</small><strong id="pvI2P2W">0 W</strong><span id="pvI2P2V">0 V</span></div>
+        </div>
+
+        <div class="inv2-grid">
+          <div class="inv-unit-card">
+            <div class="inv-unit-head"><strong>INVERTER #1 (Master)</strong><span id="i1-pill" class="badge err">OFF</span></div>
+            <div class="kv-list mono">
+              <div class="kv-row"><span>Sumber Beban</span><strong id="i1-src">-</strong></div>
+              <div class="kv-row"><span>Mode Sistem</span><strong id="i1-mode">-</strong></div>
+              <div class="kv-row"><span>PV1 / PV2 Volt</span><strong id="i1-pvv">-</strong></div>
+              <div class="kv-row"><span>PV1 / PV2 Daya</span><strong id="i1-pvw">-</strong></div>
+              <div class="kv-row"><span>Grid V / Freq</span><strong id="i1-gridvf">-</strong></div>
+              <div class="kv-row"><span>Daya Grid</span><strong id="i1-gridw">-</strong></div>
+              <div class="kv-row"><span>Output V / Freq</span><strong id="i1-outvf">-</strong></div>
+              <div class="kv-row"><span>Load Power / %</span><strong id="i1-load">-</strong></div>
+              <div class="kv-row"><span>Baterai V / SOC</span><strong id="i1-batt">-</strong></div>
+              <div class="kv-row"><span>Daya Baterai</span><strong id="i1-battw">-</strong></div>
+              <div class="kv-row"><span>Suhu Inv / DCDC</span><strong id="i1-temp">-</strong></div>
+              <div class="kv-row"><span>PV Today / Total</span><strong id="i1-epv">-</strong></div>
+              <div class="kv-row"><span>Jam RTC Inverter</span><strong id="i1-dt">--</strong></div>
+            </div>
+          </div>
+
+          <div class="inv-unit-card">
+            <div class="inv-unit-head"><strong>INVERTER #2 (Slave)</strong><span id="i2-pill" class="badge err">OFF</span></div>
+            <div class="kv-list mono">
+              <div class="kv-row"><span>Sumber Beban</span><strong id="i2-src">-</strong></div>
+              <div class="kv-row"><span>Mode Sistem</span><strong id="i2-mode">-</strong></div>
+              <div class="kv-row"><span>PV1 / PV2 Volt</span><strong id="i2-pvv">-</strong></div>
+              <div class="kv-row"><span>PV1 / PV2 Daya</span><strong id="i2-pvw">-</strong></div>
+              <div class="kv-row"><span>Grid V / Freq</span><strong id="i2-gridvf">-</strong></div>
+              <div class="kv-row"><span>Daya Grid</span><strong id="i2-gridw">-</strong></div>
+              <div class="kv-row"><span>Output V / Freq</span><strong id="i2-outvf">-</strong></div>
+              <div class="kv-row"><span>Load Power / %</span><strong id="i2-load">-</strong></div>
+              <div class="kv-row"><span>Baterai V / SOC</span><strong id="i2-batt">-</strong></div>
+              <div class="kv-row"><span>Daya Baterai</span><strong id="i2-battw">-</strong></div>
+              <div class="kv-row"><span>Suhu Inv / DCDC</span><strong id="i2-temp">-</strong></div>
+              <div class="kv-row"><span>PV Today / Total</span><strong id="i2-epv">-</strong></div>
+              <div class="kv-row"><span>Jam RTC Inverter</span><strong id="i2-dt">--</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-head"><span class="panel-title">☀️ BAR CHART DAYA PV (W) &amp; ENERGI HARIAN PV (kWh)</span></div>
+          <div class="chart-canvas-wrap sm"><canvas id="invPvBarChart"></canvas></div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-head"><span class="panel-title">📈 GRAFIK 4 JALUR PV &amp; TOTAL LOAD (W)</span></div>
+          <div class="chart-canvas-wrap sm"><canvas id="invPvChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BATERAI BMS & 15 CELL -->
+    <section id="tab-bms" class="tab-panel hidden">
+      <div class="card">
+        <div class="summary-top">
+          <div>
+            <h2 style="font-size:15px;font-weight:800;">🔋 BMS Komunikator</h2>
+            <div class="muted mono" id="bms-meta">IP Lokal: -</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="fw-pill mono" id="bms-packs">0/24 Pack</span>
+            <span id="bmsPageBadge" class="badge idle">OFFLINE</span>
+          </div>
+        </div>
+
+        <div class="gauges-grid">
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gBmsSocPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-green" />
+              <text x="90" y="88" class="g-val"><tspan id="gBmsSocVal">0</tspan><tspan class="g-unit">%</tspan></text>
+              <text x="90" y="108" class="g-sub" id="gBmsSohSub">SOH 100%</text>
+              <text x="90" y="136" class="g-name">TOTAL SOC</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max">100</text>
+            </svg>
+          </div>
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gBmsVoltPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-blue" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="gBmsVoltVal">0.0</tspan><tspan class="g-unit">V</tspan></text>
+              <text x="90" y="108" class="g-sub">Range 44–55V</text>
+              <text x="90" y="136" class="g-name">TEGANGAN</text>
+              <text x="38" y="148" class="g-min">44</text>
+              <text x="142" y="148" class="g-max">55</text>
+            </svg>
+          </div>
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gBmsPwrPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="gBmsPwrVal">0</tspan><tspan class="g-unit" id="gBmsPwrUnit">W</tspan></text>
+              <text x="90" y="108" class="g-sub" id="gBmsPwrDir">Standby</text>
+              <text x="90" y="136" class="g-name">DAYA TOTAL</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max">12k</text>
+            </svg>
+          </div>
+          <div class="gauge-item">
+            <svg viewBox="0 0 180 155" class="gauge-svg">
+              <path d="M 35 130 A 70 70 0 1 1 145 130" class="g-track" />
+              <path id="gBmsCurrPath" d="M 35 130 A 70 70 0 1 1 145 130" class="g-fill g-orange" />
+              <text x="90" y="88" class="g-val g-val-md"><tspan id="gBmsCurrVal">0</tspan><tspan class="g-unit">A</tspan></text>
+              <text x="90" y="108" class="g-sub">Max 200A</text>
+              <text x="90" y="136" class="g-name">ARUS TOTAL</text>
+              <text x="38" y="148" class="g-min">0</text>
+              <text x="142" y="148" class="g-max">200</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-head">
+            <span class="panel-title">📈 GRAFIK PERBANDINGAN RACK 1 vs RACK 2</span>
+            <div class="chart-metric-group">
+              <button class="chart-metric-btn active" data-metric="w" type="button">Power (W)</button>
+              <button class="chart-metric-btn" data-metric="a" type="button">Arus (A)</button>
+              <button class="chart-metric-btn" data-metric="v" type="button">Volt (V)</button>
+              <button class="chart-metric-btn" data-metric="soc" type="button">SOC (%)</button>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap sm"><canvas id="rackCompareChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-bar">
+        <div class="view-toggle">
+          <button class="toggle-btn rack-filter active" data-rack="1" type="button">🗄️ Rack 1</button>
+          <button class="toggle-btn rack-filter" data-rack="2" type="button">🗄️ Rack 2</button>
+        </div>
+        <button class="btn warn small" type="button" onclick="scanAllCells()">↻ Scan Semua 15 Cell</button>
+      </div>
+
+      <div id="cardSection" class="rack-cabinets-wrap single-rack"></div>
+    </section>
+
+    <!-- TAB 4: SETTING (TERKUNCI PASSWORD) -->
+    <section id="tab-settings" class="tab-panel hidden">
+      <div id="auth-gate" class="card gate">
+        <h2>🔒 Akses Pengaturan Terkunci</h2>
+        <p class="muted" style="margin-top:6px;">Masukkan password untuk mengubah parameter inverter, BMS bridge, sinkronisasi jam, atau OTA firmware.</p>
+        <div class="pw-row">
+          <input id="auth-pass" type="password" placeholder="Password Pengaturan">
+          <button id="btn-unlock" class="btn" type="button">Buka Akses</button>
+        </div>
+        <div id="auth-err" class="msg err-txt"></div>
+      </div>
+
+      <div id="settings-content" class="hidden">
+        <div class="card">
+          <div class="summary-top">
+            <h2 style="font-size:15px;font-weight:800;">⚙️ Parameter Inverter Growatt (Whitelist)</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="set-target" style="width:auto;">
+                <option value="all">Terapkan ke: INV #1 &amp; #2</option>
+                <option value="inv1">Terapkan ke: INV #1 Saja</option>
+                <option value="inv2">Terapkan ke: INV #2 Saja</option>
+              </select>
+              <button id="btn-read-params" class="btn warn small" type="button">↻ Refresh Parameter</button>
+              <button id="btn-lock" class="btn danger small" type="button">🔒 Kunci</button>
+            </div>
+          </div>
+          <div id="param-list-cards" class="param-list-cards"></div>
+          <div id="cmd-log" class="msg">Siap menerima perintah.</div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:15px;font-weight:800;margin-bottom:10px;">🕒 Sinkronisasi Jam Inverter (NTP &rarr; RTC)</h2>
+          <div class="form-grid-2 mono">
+            <div class="bms-sync-item"><small>JAM INV #1 SAAT INI</small><strong id="rtc-i1">--</strong></div>
+            <div class="bms-sync-item"><small>JAM INV #2 SAAT INI</small><strong id="rtc-i2">--</strong></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" type="button" onclick="sendSyncTime('inv1')">Sync Jam INV #1</button>
+            <button class="btn" type="button" onclick="sendSyncTime('inv2')">Sync Jam INV #2</button>
+            <button class="btn warn" type="button" onclick="sendSyncTime('all')">Sync Jam Keduanya</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:15px;font-weight:800;margin-bottom:10px;">🔗 Pengaturan BMS Inverter Bridge</h2>
+          <div class="form-grid-3">
+            <div><label>Max Charge (A)</label><input id="bms-max-chg" type="number" step="1"></div>
+            <div><label>Max Discharge (A)</label><input id="bms-max-dis" type="number" step="1"></div>
+            <div><label>CV Voltage (V)</label><input id="bms-cv" type="number" step="0.1"></div>
+            <div><label>Cutoff Voltage (V)</label><input id="bms-cutoff" type="number" step="0.1"></div>
+            <div><label>SOC to Grid (%)</label><input id="bms-stg" type="number" step="1"></div>
+            <div><label>SOC to Battery (%)</label><input id="bms-stb" type="number" step="1"></div>
+          </div>
+          <div class="btn-row"><button id="btn-save-bms" class="btn" type="button">Simpan Config BMS</button></div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="card">
+            <h2 style="font-size:15px;font-weight:800;margin-bottom:6px;">🚀 OTA Firmware Growatt Paralel</h2>
+            <label>URL Raw GitHub (growat_paralel.ino.bin)</label>
+            <input id="ota-url-inv" type="url" value="https://raw.githubusercontent.com/ahmadrohada/quadro/main/growat_paralel.ino.bin">
+            <div class="btn-row"><button id="btn-ota-inv" class="btn danger" type="button">OTA Growatt Paralel</button></div>
+          </div>
+          <div class="card">
+            <h2 style="font-size:15px;font-weight:800;margin-bottom:6px;">🚀 OTA Firmware BMS Komunikator</h2>
+            <label>URL Raw GitHub (bms_komunikator.ino.bin)</label>
+            <input id="ota-url-bms" type="url" value="https://raw.githubusercontent.com/ahmadrohada/quadro/main/bms_komunikator.ino.bin">
+            <div class="btn-row"><button id="btn-ota-bms" class="btn danger" type="button">OTA BMS Komunikator</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PANDUAN ENTITAS -->
+    <section id="tab-guide" class="tab-panel hidden">
+      <div class="card">
+        <h2 style="font-size:15px;font-weight:800;margin-bottom:6px;">📖 Panduan Membaca Data &amp; Entitas</h2>
+        <p class="muted" style="margin-bottom:10px;">Penjelasan singkat arti data telemetri Inverter &amp; BMS agar mudah dipahami.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data / Entitas</th><th>Sumber</th><th>Arti &amp; Penjelasan</th></tr></thead>
+            <tbody>
+              <tr><td><b>Sumber Beban</b> (<code>load_source</code>)</td><td>Inverter Reg 00</td><td><b>BATERAI</b>: beban disuplai baterai/PV. <b>PLN / GRID</b>: beban bypass dari PLN. <b>PV + GRID</b>: kombinasi PV &amp; PLN.</td></tr>
+              <tr><td><b>Daya PV / Grid / Load / Batt</b></td><td>Inverter Reg 03–78</td><td>Otomatis dikonversi ke <b>kW</b> jika &ge; 1000 W, atau <b>W</b> jika &lt; 1000 W.</td></tr>
+              <tr><td><b>Tipe Baterai</b> (<code>battery_type</code>)</td><td>Holding Reg 39</td><td>0: AGM, 1: FLD, 2: USE, 3: Lithium, 4: USE2.</td></tr>
+              <tr><td><b>Back to Grid / Back to Battery / Low Cutoff</b></td><td>Reg 37 / 95 / 82</td><td>Pada mode Lithium memakai satuan <b>%</b> (skala 0.1 di Modbus), pada non-Lithium memakai satuan <b>V</b>.</td></tr>
+              <tr><td><b>BMS Rack &amp; 15 Cell</b></td><td>BMS Komunikator</td><td>Detail arus, daya, SOC per Rack (1 &amp; 2), status tiap Pack (maks 24), dan tegangan 15 Cell (mV). Klik kartu pack untuk melihat grafik 15 cell.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="credit">AddMedia PLTS · Device ID: <code>addmedia_plts</code> · Quadro Daya Nusantara</footer>
+  </div>
+
+  <!-- MODAL DETAIL 15 CELL -->
+  <div id="detailModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <span class="dot-live"></span>
+          <h3 id="modalTitle">Pack #1</h3>
+          <span id="modalBadge" class="badge idle">• STANDBY</span>
+        </div>
+        <button id="closeModalBtn" class="close-btn" type="button" aria-label="Tutup">×</button>
+      </div>
+      <div class="modal-hero">
+        <div>
+          <div class="big-batt">
+            <div id="modalBattFill" class="big-batt-fill" style="width:0%"></div>
+            <div class="big-batt-text"><span id="modalSocBig">0</span><small>%</small></div>
+          </div>
+        </div>
+        <div>
+          <div class="muted" style="font-weight:700;">POWER PACK</div>
+          <div class="hero-w" id="modalPowerW">0 W</div>
+          <div class="hero-eta" id="modalMetaInfo">Volt: - V · Arus: - A</div>
+        </div>
+      </div>
+      <div class="modal-stats">
+        <div class="stat-tile"><div class="ring-icon ring-blue">♥</div><div><div class="muted">SOH</div><div class="tile-val" id="mTileSoh">100%</div></div></div>
+        <div class="stat-tile"><div class="ring-icon ring-green">🌡</div><div><div class="muted">SUHU</div><div class="tile-val" id="mTileTemp">-°C</div></div></div>
+        <div class="stat-tile"><div class="ring-icon ring-purple">↻</div><div><div class="muted">CYCLE</div><div class="tile-val" id="mTileCycle">0</div></div></div>
+        <div class="stat-tile"><div class="ring-icon ring-teal">⚖</div><div><div class="muted">DELTA CELL</div><div class="tile-val" id="mTileDelta">0 mV</div></div></div>
+      </div>
+      <div class="modal-panel">
+        <div class="panel-head">
+          <span class="panel-title">🔋 CELL VOLTAGES (15 CELL)</span>
+          <button id="btnRequestCells" class="btn small" type="button">↻ Refresh 15 Cell</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;">
+          <span class="badge ok">Max: <b id="cMaxV">0 mV</b></span>
+          <span class="badge err">Min: <b id="cMinV">0 mV</b></span>
+          <span class="badge idle">Avg: <b id="cAvgV">0 mV</b></span>
+        </div>
+        <div id="cellBarsChart" class="cell-bars"></div>
+        <div id="cellCardsGrid" class="cell-grid mono"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INFO MODUL & LOG -->
+  <div id="infoModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:16px;font-weight:800;">⊞ Info Perangkat &amp; Log MQTT</h3>
+        <button id="closeInfoBtn" class="close-btn" type="button">×</button>
+      </div>
+      <div class="bms-sync-grid mono" style="margin-bottom:12px;">
+        <div class="bms-sync-item"><small>INV IP / FW</small><strong id="info-inv">-</strong></div>
+        <div class="bms-sync-item"><small>BMS IP / FW</small><strong id="info-bms">-</strong></div>
+        <div class="bms-sync-item"><small>BMS RSSI / HEAP</small><strong id="info-bms-rh">-</strong></div>
+        <div class="bms-sync-item"><small>BMS UPTIME</small><strong id="info-bms-up">-</strong></div>
+      </div>
+      <pre id="infoRawLog" class="raw-log">Menunggu pesan MQTT...</pre>
+    </div>
+  </div>
+
+<script>
+const MQTT_CONFIG = {
+  url: "wss://mqtt.quadrodaya.co.id/mqtt",
+  username: "mqtt_quadro",
+  password: "QuadroMQTT@@!2026!",
+  deviceId: "addmedia_plts"
+};
+
+const INV_BASE   = `quadro_solarsystem/${MQTT_CONFIG.deviceId}/growatt_spe12000se`;
+const INV_ENERGY = `${INV_BASE}/energy`;
+const INV_PARAMS = `${INV_BASE}/params`;
+const INV_CMD    = `${INV_BASE}/cmd`;
+const INV_ACK    = `${INV_BASE}/ack`;
+const INV_STATUS = `${INV_BASE}/status`;
+
+const BMS_BASE       = `quadro_solarsystem/${MQTT_CONFIG.deviceId}/bms_comm`;
+const BMS_SUMMARY    = `${BMS_BASE}/summary`;
+const BMS_RACK_1     = `${BMS_BASE}/rack/1`;
+const BMS_RACK_2     = `${BMS_BASE}/rack/2`;
+const BMS_PACKS_R1   = `${BMS_BASE}/packs/rack/1`;
+const BMS_PACKS_R2   = `${BMS_BASE}/packs/rack/2`;
+const BMS_CELLS_WILD = `${BMS_BASE}/cells/pack/+`;
+const BMS_STATUS     = `${BMS_BASE}/status`;
+const BMS_ACK_OTA    = `${BMS_BASE}/ack/ota`;
+const BMS_CMD_CELLS  = `${BMS_BASE}/cmd/cells`;
+const BMS_CMD_INV    = `${BMS_BASE}/cmd/inv`;
+const BMS_CMD_OTA    = `${BMS_BASE}/cmd/ota`;
+
+const SETTINGS_PASS_SHA256 = "96d49847e95fe41d46d91c53226aa2339b106bb4ca51f078df225bbf1356033d";
+
+const PARAM_DEFS = [
+  { key: "output_priority", label: "Output Source Priority", desc: "Reg 01 · Prioritas sumber beban", type: "select",
+    options: [{v:0,t:"0: BAT First (SBU)"},{v:1,t:"1: PV First (SOL)"},{v:2,t:"2: UTI First (Grid)"},{v:3,t:"3: PV & UTI First"}],
+    fmt: (p) => p?.output_priority_text ? `${p.output_priority} (${p.output_priority_text})` : (p?.output_priority ?? "--") },
+  { key: "charger_priority", label: "Charger Source Priority", desc: "Reg 02 · Prioritas pengisian baterai", type: "select",
+    options: [{v:0,t:"0: PV First"},{v:1,t:"1: PV & UTI"},{v:2,t:"2: PV Only"}],
+    fmt: (p) => p?.charger_priority_text ? `${p.charger_priority} (${p.charger_priority_text})` : (p?.charger_priority ?? "--") },
+  { key: "battery_type", label: "Battery Type (Read-Only)", desc: "Reg 39 · Tipe baterai", type: "readonly",
+    fmt: (p) => p?.battery_type_text ? `${p.battery_type} (${p.battery_type_text})` : (p?.battery_type ?? "--") },
+  { key: "max_charge_current_a", label: "Max Charge Current", desc: "Reg 34 · Arus cas total maks (0–250 A)", type: "number", step: "1",
+    fmt: (p) => p?.max_charge_current_a !== undefined ? `${p.max_charge_current_a} A` : "--" },
+  { key: "ac_charge_current_a", label: "AC Charge Current", desc: "Reg 38 · Arus cas dari PLN/Grid (0–250 A)", type: "number", step: "1",
+    fmt: (p) => p?.ac_charge_current_a !== undefined ? `${p.ac_charge_current_a} A` : "--" },
+  { key: "bulk_charge_voltage_v", label: "Bulk / CV Charge Voltage", desc: "Reg 35 · Tegangan cas penuh (50.0–64.0 V)", type: "number", step: "0.1",
+    fmt: (p) => p?.bulk_charge_voltage_v !== undefined ? `${p.bulk_charge_voltage_v} V` : "--" },
+  { key: "float_charge_voltage_v", label: "Float Charge Voltage", desc: "Reg 36 · Tegangan float (50.0–56.0 V)", type: "number", step: "0.1",
+    fmt: (p) => p?.float_charge_voltage_v !== undefined ? `${p.float_charge_voltage_v} V` : "--" },
+  { key: "back_to_grid", label: "Back to Grid", desc: "Reg 37 · Pindah ke PLN (% atau V)", type: "number", step: "0.1",
+    fmt: (p) => p?.back_to_grid_value !== undefined ? `${p.back_to_grid_value} ${p.back_to_grid_unit}` : (p?.back_to_grid_raw ?? "--") },
+  { key: "back_to_battery", label: "Back to Battery", desc: "Reg 95 · Kembali ke Baterai (% atau V)", type: "number", step: "0.1",
+    fmt: (p) => p?.back_to_battery_value !== undefined ? `${p.back_to_battery_value} ${p.back_to_battery_unit}` : (p?.back_to_battery_raw ?? "--") },
+  { key: "low_dc_cutoff", label: "Low DC Cutoff", desc: "Reg 82 · Batas bawah cutoff baterai (% atau V)", type: "number", step: "0.1",
+    fmt: (p) => p?.low_dc_cutoff_value !== undefined ? `${p.low_dc_cutoff_value} ${p.low_dc_cutoff_unit}` : (p?.low_dc_cutoff_raw ?? "--") }
+];
+
+let mqttClient = null;
+let settingsUnlocked = false;
+let bmsCfgLoaded = false;
+let rackFilter = "1";
+let activeModalSlot = null;
+let chartMetric = "w";
+let lastRackSampleMs = 0;
+
+const bmsPacksByRack = { 1: [], 2: [] };
+const rackSummaries = { 1: {}, 2: {} };
+const packCellsCache = {};
+const rackHistory = { labels: [], r1: { w: [], a: [], v: [], soc: [] }, r2: { w: [], a: [], v: [], soc: [] } };
+const invPvHistory = { labels: [], p1: [], p2: [], p3: [], p4: [], load: [] };
+const chartLabels = [];
+const chartData = { pv: [], load: [], grid: [], batt: [] };
+
+const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+const setStatusPill = (id, text, cls) => {
+  [id, `m-${id}`].forEach(elId => {
+    const el = document.getElementById(elId);
+    if (el) { el.textContent = text; el.className = `badge ${cls}${el.classList.contains("hdr-desk-pill") ? " hdr-desk-pill" : ""}`; }
+  });
+};
+const fmtPower = (w) => { const n = Number(w ?? 0); return Math.abs(n) >= 1000 ? `${(n / 1000).toFixed(2)} kW` : `${Math.round(n)} W`; };
+const fmtGaugeSplit = (w) => { const n = Number(w ?? 0); return Math.abs(n) >= 1000 ? { val: (n / 1000).toFixed(2), unit: "kW" } : { val: String(Math.round(n)), unit: "W" }; };
+
+function appendLog(msg) {
+  const el = document.getElementById("infoRawLog");
+  if (!el) return;
+  const ts = new Date().toLocaleTimeString("id-ID", { hour12: false });
+  if (el.textContent.startsWith("Menunggu pesan")) el.textContent = "";
+  el.textContent = (`[${ts}] ${msg}\n` + el.textContent).slice(0, 3500);
+}
+
+function setArc(elId, pct, colorClass) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const len = el.getTotalLength ? el.getTotalLength() : 310;
+  const clamped = Math.max(0, Math.min(100, pct));
+  el.style.strokeDasharray = len;
+  el.style.strokeDashoffset = len * (1 - clamped / 100);
+  if (colorClass) {
+    el.classList.remove("g-green", "g-orange", "g-red", "g-blue", "g-disch");
+    el.classList.add(colorClass);
+  }
+}
+
+function socColor(soc) { return soc <= 15 ? "#ef4444" : (soc <= 50 ? "#facc15" : "#22c55e"); }
+
+function formatSourceLabel(src) {
+  switch ((src || "").toLowerCase()) {
+    case "battery": return "BATERAI";
+    case "grid": return "PLN / GRID";
+    case "pv_and_grid": return "PV + GRID";
+    case "standby": return "STANDBY";
+    case "fault": return "FAULT";
+    default: return (src || "OFFLINE").toUpperCase();
+  }
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll(".nav-tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== tabId));
+  document.getElementById("headerDropdown")?.classList.add("hidden");
+  if (tabId === "tab-dash") powerChart.resize();
+  if (tabId === "tab-inv") { invPvBarChart.resize(); invPvChart.resize(); }
+  if (tabId === "tab-bms") rackCompareChart.resize();
+}
+
+document.querySelectorAll(".nav-tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+// Build Responsive Parameter Cards
+(function buildParamCards() {
+  document.getElementById("param-list-cards").innerHTML = PARAM_DEFS.map(def => {
+    let ctrl = `<span class="muted">Read-Only</span>`;
+    if (def.type === "select") {
+      const opts = def.options.map(o => `<option value="${o.v}">${o.t}</option>`).join("");
+      ctrl = `<div class="param-ctrl"><select id="in-${def.key}">${opts}</select><button class="btn small" type="button" onclick="saveRowParam('${def.key}')">Simpan</button></div>`;
+    } else if (def.type === "number") {
+      ctrl = `<div class="param-ctrl"><input id="in-${def.key}" type="number" step="${def.step || '0.1'}" placeholder="Nilai"><button class="btn small" type="button" onclick="saveRowParam('${def.key}')">Simpan</button></div>`;
+    }
+    return `<div class="param-card">
+      <div><b>${def.label}</b><div class="muted">${def.desc}</div></div>
+      <div class="param-card-vals">
+        <div class="val-chip"><small>INV #1</small><span class="cur-badge" id="cur1-${def.key}">--</span></div>
+        <div class="val-chip"><small>INV #2</small><span class="cur-badge" id="cur2-${def.key}">--</span></div>
+      </div>
+      <div>${ctrl}</div>
+    </div>`;
+  }).join("");
+})();
+
+// Chart.js Instances (Light Theme matching reference)
+const powerChart = new Chart(document.getElementById("powerChart"), {
+  type: "line",
+  data: {
+    labels: chartLabels,
+    datasets: [
+      { label: "PV (kW)", data: chartData.pv, borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.10)", fill: true, tension: 0.25, pointRadius: 1.5 },
+      { label: "Load (kW)", data: chartData.load, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.10)", fill: true, tension: 0.25, pointRadius: 1.5 },
+      { label: "Grid (kW)", data: chartData.grid, borderColor: "#fb923c", tension: 0.25, pointRadius: 1 },
+      { label: "Baterai (kW)", data: chartData.batt, borderColor: "#16a34a", tension: 0.25, pointRadius: 1 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: { legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } } },
+    scales: {
+      x: { ticks: { maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
+      y: { ticks: { font: { size: 10 } }, grid: { color: "rgba(148,163,184,0.22)" } }
+    }
+  }
+});
+
+const invPvBarChart = new Chart(document.getElementById("invPvBarChart"), {
+  type: "bar",
+  data: {
+    labels: ["INV1 · PV1", "INV1 · PV2", "INV2 · PV1", "INV2 · PV2"],
+    datasets: [
+      { label: "Daya PV (W)", data: [0, 0, 0, 0], backgroundColor: ["#38bdf8", "#f43f5e", "#22c55e", "#eab308"], borderRadius: 6, yAxisID: "y" },
+      { label: "PV Today (kWh)", data: [0, 0, 0, 0], backgroundColor: "rgba(37,99,235,0.28)", borderColor: "#2563eb", borderWidth: 1.5, borderRadius: 6, yAxisID: "y1" }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
+    scales: {
+      x: { ticks: { font: { size: 10 } }, grid: { display: false } },
+      y: { beginAtZero: true, position: "left", title: { display: true, text: "Watt", font: { size: 10 } }, ticks: { font: { size: 9 } } },
+      y1: { beginAtZero: true, position: "right", title: { display: true, text: "kWh", font: { size: 10 } }, ticks: { font: { size: 9 } }, grid: { drawOnChartArea: false } }
+    }
+  }
+});
+
+const invPvChart = new Chart(document.getElementById("invPvChart"), {
+  type: "line",
+  data: {
+    labels: invPvHistory.labels,
+    datasets: [
+      { label: "I1-PV1 (W)", data: invPvHistory.p1, borderColor: "#38bdf8", tension: 0.25, pointRadius: 1 },
+      { label: "I1-PV2 (W)", data: invPvHistory.p2, borderColor: "#f43f5e", tension: 0.25, pointRadius: 1 },
+      { label: "I2-PV1 (W)", data: invPvHistory.p3, borderColor: "#22c55e", tension: 0.25, pointRadius: 1 },
+      { label: "I2-PV2 (W)", data: invPvHistory.p4, borderColor: "#eab308", tension: 0.25, pointRadius: 1 },
+      { label: "Total Load (W)", data: invPvHistory.load, borderColor: "#0f172a", borderDash: [4, 3], tension: 0.25, pointRadius: 1 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
+    scales: { x: { ticks: { maxTicksLimit: 7, font: { size: 9 } }, grid: { display: false } }, y: { ticks: { font: { size: 9 } }, grid: { color: "rgba(148,163,184,0.2)" } } }
+  }
+});
+
+const rackCompareChart = new Chart(document.getElementById("rackCompareChart"), {
+  type: "line",
+  data: {
+    labels: rackHistory.labels,
+    datasets: [
+      { label: "Rack 1 · Power (W)", data: rackHistory.r1.w, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.12)", fill: true, tension: 0.25, pointRadius: 1.5 },
+      { label: "Rack 2 · Power (W)", data: rackHistory.r2.w, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.12)", fill: true, tension: 0.25, pointRadius: 1.5 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } },
+    scales: { x: { ticks: { maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } }, y: { ticks: { font: { size: 10 } }, grid: { color: "rgba(148,163,184,0.2)" } } }
+  }
+});
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function updateInverterCard(prefix, inv) {
+  const pill = document.getElementById(`${prefix}-pill`);
+  const online = Boolean(inv && inv.connected);
+  pill.textContent = online ? "ONLINE" : "OFF";
+  pill.className = "badge " + (online ? "ok" : "err");
+  if (!online) return;
+
+  setText(`${prefix}-src`, formatSourceLabel(inv.load_source));
+  setText(`${prefix}-mode`, inv.system_status_text || "-");
+  setText(`${prefix}-pvv`, `${inv.pv1_voltage_v ?? 0} / ${inv.pv2_voltage_v ?? 0} V`);
+  setText(`${prefix}-pvw`, `${fmtPower(inv.pv1_power_w)} / ${fmtPower(inv.pv2_power_w)}`);
+  setText(`${prefix}-gridvf`, `${inv.grid_voltage_v ?? 0} V / ${inv.grid_frequency_hz ?? 0} Hz`);
+  setText(`${prefix}-gridw`, fmtPower(inv.grid_power_w));
+  setText(`${prefix}-outvf`, `${inv.output_voltage_v ?? 0} V / ${inv.output_frequency_hz ?? 0} Hz`);
+  setText(`${prefix}-load`, `${fmtPower(inv.load_power_w)} (${inv.load_pct ?? 0}%)`);
+  setText(`${prefix}-batt`, `${inv.battery_voltage_v ?? "-"} V / ${inv.battery_soc_pct ?? "-"}%`);
+  setText(`${prefix}-battw`, fmtPower(inv.battery_power_w));
+  setText(`${prefix}-temp`, `${inv.inverter_temp_c ?? "-"} / ${inv.dcdc_temp_c ?? "-"} °C`);
+  if (inv.pv_energy_today_kwh !== undefined) setText(`${prefix}-epv`, `${inv.pv_energy_today_kwh ?? 0} / ${inv.pv_energy_total_kwh ?? 0} kWh`);
+  if (inv.inverter_datetime !== undefined) setText(`${prefix}-dt`, inv.inverter_datetime || "--");
+}
+
+function renderEnergy(e) {
+  setText("d-pv-today", `${e.total_pv_energy_today_kwh ?? 0} kWh`);
+  setText("d-pv-all", `${e.total_pv_energy_all_kwh ?? 0} kWh`);
+  setText("d-ac-today", `${e.total_ac_charge_energy_today_kwh ?? 0} kWh`);
+  setText("d-ac-all", `${e.total_ac_charge_energy_all_kwh ?? 0} kWh`);
+  setText("d-out-today", `${e.total_output_discharge_today_kwh ?? 0} kWh`);
+  setText("d-out-all", `${e.total_output_discharge_all_kwh ?? 0} kWh`);
+  setText("d-dis-today", `${e.total_battery_discharge_today_kwh ?? 0} kWh`);
+  setText("gDashPvSub", `Today ${e.total_pv_energy_today_kwh ?? 0} kWh`);
+  setText("gDashLoadSub", `Today ${e.total_output_discharge_today_kwh ?? 0} kWh`);
+  setText("gDashGridSub", `AC Chg ${e.total_ac_charge_energy_today_kwh ?? 0} kWh`);
+  setText("invTotPvKwh", `Today ${e.total_pv_energy_today_kwh ?? 0} kWh`);
+
+  if (e.inverter_1) {
+    setText("i1-epv", `${e.inverter_1.pv_energy_today_kwh ?? 0} / ${e.inverter_1.pv_energy_total_kwh ?? 0} kWh`);
+    setText("i1-dt", e.inverter_1.inverter_datetime || "--");
+    setText("rtc-i1", e.inverter_1.inverter_datetime || "--");
+    invPvBarChart.data.datasets[1].data[0] = Number(e.inverter_1.pv_energy_today_kwh ?? 0);
+  }
+  if (e.inverter_2) {
+    setText("i2-epv", `${e.inverter_2.pv_energy_today_kwh ?? 0} / ${e.inverter_2.pv_energy_total_kwh ?? 0} kWh`);
+    setText("i2-dt", e.inverter_2.inverter_datetime || "--");
+    setText("rtc-i2", e.inverter_2.inverter_datetime || "--");
+    invPvBarChart.data.datasets[1].data[2] = Number(e.inverter_2.pv_energy_today_kwh ?? 0);
+  }
+  invPvBarChart.update("none");
+}
+
+function renderTelemetry(d) {
+  const invLive = Boolean(d.inverter_connected) || (Number(d.active_units ?? 0) > 0);
+  setStatusPill("pill-dev", invLive ? "INV: ONLINE" : "INV: WAIT", invLive ? "ok" : "warn");
+
+  const fw = d.fw_version || d.firmware_version || "-";
+  const ip = d.ip_sta || d.ip_address || "-";
+  setText("info-inv", `${ip} / ${fw}`);
+  setText("inv-ip-meta", `IP Lokal: ${ip} · FW: ${fw}`);
+
+  const srcCls = d.load_source === "battery" ? "ok" : (d.load_source === "grid" || d.load_source === "pv_and_grid" ? "warn" : "err");
+  setStatusPill("pill-source", "SOURCE: " + formatSourceLabel(d.load_source), srcCls);
+
+  const pvW   = Number(d.total_pv_power_w ?? 0);
+  const gridW = Number(d.total_grid_power_w ?? 0);
+  const loadW = Number(d.total_load_power_w ?? 0);
+  const battW = Number(d.total_battery_power_w ?? 0);
+  const soc   = Number(d.battery_soc_pct ?? 0);
+
+  // Gauges Tab Utama
+  const gp = fmtGaugeSplit(pvW), gl = fmtGaugeSplit(loadW), gg = fmtGaugeSplit(gridW);
+  setText("gDashPvVal", gp.val); setText("gDashPvUnit", gp.unit);
+  setArc("gDashPvPath", (pvW / 24000) * 100, "g-orange");
+  setText("gDashLoadVal", gl.val); setText("gDashLoadUnit", gl.unit);
+  setArc("gDashLoadPath", (loadW / 24000) * 100, "g-blue");
+  setText("gDashGridVal", gg.val); setText("gDashGridUnit", gg.unit);
+  setArc("gDashGridPath", (gridW / 24000) * 100, gridW > 100 ? "g-orange" : "g-green");
+  setText("gDashSocVal", soc);
+  setText("gDashBattSub", `${d.battery_voltage_v ?? "-"} V · ${fmtPower(battW)}`);
+  setArc("gDashSocPath", soc, soc < 25 ? "g-orange" : "g-green");
+
+  setText("tabMetaDash", `PV ${fmtPower(pvW)} · Load ${fmtPower(loadW)}`);
+  setText("tabMetaInv", `${d.active_units ?? 0}/2 Online · ${fmtPower(loadW)}`);
+
+  // KPI Cards
+  setText("d-pv-kw", fmtPower(pvW));
+  setText("d-grid-kw", fmtPower(gridW));
+  setText("d-inv-kw", fmtPower(loadW));
+  setText("d-batt-kw", `${fmtPower(battW)} (${battW > 10 ? "Dischg" : (battW < -10 ? "Charge" : "Idle")})`);
+  setText("d-batt-sv", `${d.battery_soc_pct ?? "-"}% / ${d.battery_voltage_v ?? "-"}V`);
+
+  if (d.total_pv_energy_today_kwh !== undefined) renderEnergy(d);
+
+  const nowStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
+  const modeTxt = d.system_status_text || "-";
+  const modeBadge = document.getElementById("dash-mode-badge");
+  const modeIcon = d.load_source === "battery" ? "🔋" : (d.load_source === "grid" || d.load_source === "pv_and_grid" ? "⚡" : (d.load_source === "fault" ? "⚠️" : "☀️"));
+  modeBadge.textContent = `${modeIcon} Mode: ${modeTxt}`;
+  modeBadge.className = "badge " + (d.load_source === "battery" ? "ok" : (d.load_source === "grid" || d.load_source === "pv_and_grid" ? "warn" : (d.load_source === "fault" ? "err" : "idle")));
+  setText("dash-updated", `Last update: ${nowStr}`);
+
+  // Tab Inverter Gauges & PV Boxes
+  setText("invTotPvVal", gp.val); setText("invTotPvUnit", gp.unit);
+  setArc("gInvPvPath", (pvW / 24000) * 100, "g-orange");
+  setText("invTotLoadVal", gl.val); setText("invTotLoadUnit", gl.unit);
+  setText("invTotLoadKwh", `Load ${d.average_load_pct ?? 0}%`);
+  setArc("gInvLoadPath", (loadW / 24000) * 100, "g-blue");
+  setText("invGridWVal", gg.val); setText("invGridWUnit", gg.unit);
+  setText("invOutHz", `${Number(d.grid_voltage_v ?? 0).toFixed(0)}V · ${d.grid_frequency_hz ?? 0}Hz`);
+  setArc("gInvGridPath", (gridW / 24000) * 100, gridW > 100 ? "g-orange" : "g-green");
+
+  const ipb = document.getElementById("invPageBadge");
+  ipb.textContent = (d.active_units ?? 0) > 0 ? "ONLINE" : "OFFLINE";
+  ipb.className = "badge " + ((d.active_units ?? 0) > 0 ? "ok" : "err");
+
+  const i1 = d.inverter_1 || {}, i2 = d.inverter_2 || {};
+  setText("pvI1P1W", fmtPower(i1.pv1_power_w)); setText("pvI1P1V", `${i1.pv1_voltage_v ?? 0} V`);
+  setText("pvI1P2W", fmtPower(i1.pv2_power_w)); setText("pvI1P2V", `${i1.pv2_voltage_v ?? 0} V`);
+  setText("pvI2P1W", fmtPower(i2.pv1_power_w)); setText("pvI2P1V", `${i2.pv1_voltage_v ?? 0} V`);
+  setText("pvI2P2W", fmtPower(i2.pv2_power_w)); setText("pvI2P2V", `${i2.pv2_voltage_v ?? 0} V`);
+
+  invPvBarChart.data.datasets[0].data = [Number(i1.pv1_power_w ?? 0), Number(i1.pv2_power_w ?? 0), Number(i2.pv1_power_w ?? 0), Number(i2.pv2_power_w ?? 0)];
+  invPvBarChart.update("none");
+
+  updateInverterCard("i1", i1);
+  updateInverterCard("i2", i2);
+
+  // Charts
+  chartLabels.push(nowStr);
+  chartData.pv.push(Number((pvW / 1000).toFixed(3)));
+  chartData.load.push(Number((loadW / 1000).toFixed(3)));
+  chartData.grid.push(Number((gridW / 1000).toFixed(3)));
+  chartData.batt.push(Number((battW / 1000).toFixed(3)));
+  if (chartLabels.length > 50) { chartLabels.shift(); chartData.pv.shift(); chartData.load.shift(); chartData.grid.shift(); chartData.batt.shift(); }
+  powerChart.update("none");
+
+  invPvHistory.labels.push(nowStr);
+  invPvHistory.p1.push(Number(i1.pv1_power_w ?? 0));
+  invPvHistory.p2.push(Number(i1.pv2_power_w ?? 0));
+  invPvHistory.p3.push(Number(i2.pv1_power_w ?? 0));
+  invPvHistory.p4.push(Number(i2.pv2_power_w ?? 0));
+  invPvHistory.load.push(loadW);
+  if (invPvHistory.labels.length > 40) { invPvHistory.labels.shift(); ["p1","p2","p3","p4","load"].forEach(k => invPvHistory[k].shift()); }
+  invPvChart.update("none");
+}
+
+function renderBmsSummary(b) {
+  setStatusPill("pill-bms", "BMS: ONLINE", "ok");
+  const dbb = document.getElementById("dashBmsBadge");
+  dbb.textContent = "ONLINE"; dbb.className = "badge ok";
+  const bpb = document.getElementById("bmsPageBadge");
+  bpb.textContent = "ONLINE"; bpb.className = "badge ok";
+
+  setText("bms-meta", `IP Lokal: ${b.ip_sta || "-"} · FW: ${b.fw_version || "-"}`);
+  setText("info-bms", `${b.ip_sta || "-"} / ${b.fw_version || "-"}`);
+  setText("info-bms-rh", `${b.rssi ?? "-"} dBm / ${b.free_heap ?? "-"} B`);
+  setText("info-bms-up", `${b.uptime_s ?? "-"} s`);
+
+  const soc = Number(b.soc ?? 0), v = Number(b.volt_v ?? 0), a = Number(b.total_a ?? 0), w = Number(b.total_w ?? 0);
+  setText("gBmsSocVal", soc);
+  setText("gBmsSohSub", `SOH ${b.soh ?? 100}%`);
+  setArc("gBmsSocPath", soc, soc < 25 ? "g-orange" : "g-green");
+
+  setText("gBmsVoltVal", v.toFixed(1));
+  setArc("gBmsVoltPath", ((v - 44) / 11) * 100, "g-blue");
+
+  const gw = fmtGaugeSplit(Math.abs(w));
+  setText("gBmsPwrVal", (w < -10 ? "-" : "") + gw.val);
+  setText("gBmsPwrUnit", gw.unit);
+  setText("gBmsPwrDir", w > 10 ? "Charge" : (w < -10 ? "Discharge" : "Standby"));
+  setArc("gBmsPwrPath", (Math.abs(w) / 12000) * 100, w < -10 ? "g-orange" : "g-green");
+
+  setText("gBmsCurrVal", a.toFixed(1));
+  setArc("gBmsCurrPath", (Math.abs(a) / 200) * 100, a < -0.5 ? "g-orange" : "g-green");
+
+  setText("bms-packs", `${b.active_packs ?? 0}/24 Pack`);
+
+  setText("dashBmsVI", `${b.volt_v ?? "-"} V / ${b.total_a ?? "-"} A`);
+  setText("dashBmsWS", `${fmtPower(b.total_w)} · ${b.soc ?? "-"}%`);
+  setText("tabMetaBms", `${b.soc ?? 0}% · ${b.volt_v ?? 0}V · ${b.active_packs ?? 0}/24`);
+
+  if (b.inv_cfg && !bmsCfgLoaded) {
+    bmsCfgLoaded = true;
+    document.getElementById("bms-max-chg").value = b.inv_cfg.max_chg_a ?? "";
+    document.getElementById("bms-max-dis").value = b.inv_cfg.max_disch_a ?? "";
+    document.getElementById("bms-cv").value      = b.inv_cfg.cv_v ?? "";
+    document.getElementById("bms-cutoff").value  = b.inv_cfg.cutoff_v ?? "";
+    document.getElementById("bms-stg").value     = b.inv_cfg.soc_to_grid ?? "";
+    document.getElementById("bms-stb").value     = b.inv_cfg.soc_to_batt ?? "";
+  }
+}
+
+function updateRackChart() {
+  const r1 = rackSummaries[1], r2 = rackSummaries[2];
+  if (!r1.active_packs && !r2.active_packs) return;
+  const now = Date.now();
+  if (now - lastRackSampleMs >= 2000) {
+    lastRackSampleMs = now;
+    rackHistory.labels.push(new Date().toLocaleTimeString("id-ID", { hour12: false }));
+    rackHistory.r1.w.push(Number(r1.w ?? 0)); rackHistory.r1.a.push(Number(r1.a ?? 0));
+    rackHistory.r1.v.push(Number(r1.batt_v ?? 0)); rackHistory.r1.soc.push(Number(r1.soc ?? 0));
+    rackHistory.r2.w.push(Number(r2.w ?? 0)); rackHistory.r2.a.push(Number(r2.a ?? 0));
+    rackHistory.r2.v.push(Number(r2.batt_v ?? 0)); rackHistory.r2.soc.push(Number(r2.soc ?? 0));
+    if (rackHistory.labels.length > 45) {
+      rackHistory.labels.shift();
+      ["w","a","v","soc"].forEach(k => { rackHistory.r1[k].shift(); rackHistory.r2[k].shift(); });
+    }
+  }
+  const unitMap = { w: "Power (W)", a: "Arus (A)", v: "Volt (V)", soc: "SOC (%)" };
+  const yScale = rackCompareChart.options.scales.y;
+  if (chartMetric === "soc") { yScale.min = 0; yScale.max = 100; delete yScale.suggestedMin; delete yScale.suggestedMax; }
+  else if (chartMetric === "v") { delete yScale.min; delete yScale.max; yScale.suggestedMin = 44; yScale.suggestedMax = 55; }
+  else { delete yScale.min; delete yScale.max; delete yScale.suggestedMin; delete yScale.suggestedMax; }
+  rackCompareChart.data.labels = rackHistory.labels;
+  rackCompareChart.data.datasets[0].label = `Rack 1 · ${unitMap[chartMetric]}`;
+  rackCompareChart.data.datasets[0].data = rackHistory.r1[chartMetric];
+  rackCompareChart.data.datasets[1].label = `Rack 2 · ${unitMap[chartMetric]}`;
+  rackCompareChart.data.datasets[1].data = rackHistory.r2[chartMetric];
+  rackCompareChart.update("none");
+}
+
+function renderRackCard(rackId, r) {
+  rackSummaries[rackId] = r;
+  setText(`dashBmsR${rackId}`, `${fmtPower(r.w)} / ${r.a ?? 0}A / ${r.soc ?? 0}%`);
+  updateRackChart();
+  renderBmsPacks();
+}
+
+function renderBmsPacks() {
+  // Rack Cabinet View Only (Rack 1 or Rack 2)
+  const cs = document.getElementById("cardSection");
+  const racks = [Number(rackFilter) || 1];
+  cs.classList.add("single-rack");
+  const circ = 182.2;
+  const ringOff = (pct) => (circ * (1 - Math.max(0, Math.min(100, pct)) / 100)).toFixed(1);
+  const biRingOff = (val, maxAbs) => (circ * (1 - (maxAbs > 0 ? Math.min(100, (Math.abs(val) / maxAbs) * 100) : 0) / 200)).toFixed(1);
+
+  cs.innerHTML = racks.map(rid => {
+    const sum = rackSummaries[rid] || {};
+    const packs = (bmsPacksByRack[rid] || []);
+    const active = sum.active_packs ?? packs.filter(p => p.online).length;
+    const soc = Number(sum.soc ?? 0), bv = Number(sum.batt_v ?? 0), a = Number(sum.a ?? 0), w = Number(sum.w ?? 0);
+    const pwrKw = w / 1000;
+    const currNeg = a < -0.05, pwrNeg = pwrKw < -0.005;
+    const socCls = rid === 1 ? "rk-blue" : "rk-emerald";
+
+    const modsHtml = packs.length ? packs.map(p => {
+      const curr = Number(p.a ?? 0), volt = Number(p.batt_v ?? 0);
+      const pw = volt * curr, delta = (p.mn && p.mx) ? (p.mx - p.mn) : 0;
+      const isChg = curr > 0.2, isDis = curr < -0.2;
+      const modCls = !p.online ? "is-offline" : (isDis ? "is-discharging" : (isChg ? "" : "is-idle"));
+      const pillCls = !p.online ? "b-pill-off" : (isDis ? "b-pill-dis" : (isChg ? "b-pill-chg" : "b-pill-idle"));
+      const pillTxt = !p.online ? "OFFLINE" : (isDis ? "DISCH" : (isChg ? "CHG" : "IDLE"));
+      return `<div class="rack-module ${modCls}" onclick="openPackModal(${p.slot})">
+        <div>
+          <div class="rm-name"><span class="b-dot ${p.online ? 'online' : 'offline'}"></span><span>P${p.slot} · ID #${p.slave_id}</span></div>
+          <div class="rm-meta"><span class="rm-cycle-pill">↻ ${p.cycles ?? 0} cyc</span><span>SOH ${p.soh ?? 100}%</span><span>${p.t ?? "-"}°C</span></div>
+        </div>
+        <div>
+          <div class="rm-soc-row">
+            <div class="rm-soc-bar"><div class="rm-soc-fill" style="width:${Math.max(4, Math.min(100, p.soc ?? 0))}%;background:${socColor(p.soc ?? 0)}"></div></div>
+            <span class="rm-soc-txt mono">${p.soc ?? 0}%</span>
+          </div>
+          <div class="rm-metrics mono"><span>V: <strong>${volt.toFixed(2)}V</strong></span><span>I: <strong>${curr.toFixed(2)}A</strong></span><span>P: <strong>${pw.toFixed(0)}W</strong></span></div>
+        </div>
+        <div class="rm-right"><span class="${pillCls}">${pillTxt}</span><span class="rm-delta mono">Δ ${delta} mV</span></div>
+      </div>`;
+    }).join("") : `<div class="muted" style="text-align:center;padding:16px;">Menunggu data pack Rack ${rid}...</div>`;
+
+    return `<div class="rack-cabinet r${rid}">
+      <div class="rack-cab-head">
+        <div class="rack-cab-title-row">
+          <div class="rack-cab-title"><span>🗄️ RACK ${rid}</span><span class="rack-cab-sub">${rid === 1 ? "Serial2 · Slot 1–12" : "SoftUART · Slot 13–24"}</span></div>
+          <span class="badge ${active > 0 ? "ok" : "idle"}">${active}/12 ONLINE</span>
+        </div>
+        <div class="rack-rings-grid">
+          <div class="ring-card"><svg viewBox="0 0 72 72" class="ring-svg"><circle cx="36" cy="36" r="29" class="rk-track"/><circle cx="36" cy="36" r="29" class="rk-fill ${socCls}" style="stroke-dashoffset:${ringOff(soc)}"/></svg><div class="ring-center mono"><strong>${Math.round(soc)}%</strong><small>SOC</small></div></div>
+          <div class="ring-card"><svg viewBox="0 0 72 72" class="ring-svg"><circle cx="36" cy="36" r="29" class="rk-track"/><circle cx="36" cy="36" r="29" class="rk-fill rk-green" style="stroke-dashoffset:${ringOff(((bv - 44) / 11) * 100)}"/></svg><div class="ring-center mono"><strong>${bv.toFixed(1)}V</strong><small>VOLT</small></div></div>
+          <div class="ring-card"><svg viewBox="0 0 72 72" class="ring-svg" style="${currNeg ? "transform:scaleX(-1) rotate(-90deg)" : ""}"><circle cx="36" cy="36" r="29" class="rk-track"/><circle cx="36" cy="36" r="29" class="rk-fill ${currNeg ? "rk-disch" : "rk-green"}" style="stroke-dashoffset:${biRingOff(a, Math.max(25, Math.abs(a) * 1.15))}"/></svg><div class="ring-center mono"><strong>${a.toFixed(1)}A</strong><small>CURR</small></div></div>
+          <div class="ring-card"><svg viewBox="0 0 72 72" class="ring-svg" style="${pwrNeg ? "transform:scaleX(-1) rotate(-90deg)" : ""}"><circle cx="36" cy="36" r="29" class="rk-track"/><circle cx="36" cy="36" r="29" class="rk-fill ${pwrNeg ? "rk-disch" : "rk-green"}" style="stroke-dashoffset:${biRingOff(pwrKw, Math.max(1.5, Math.abs(pwrKw) * 1.15))}"/></svg><div class="ring-center mono"><strong>${pwrKw.toFixed(2)}kW</strong><small>POWER</small></div></div>
+        </div>
+      </div>
+      <div class="rack-slot-list">${modsHtml}</div>
+    </div>`;
+  }).join("");
+}
+
+window.openPackModal = (slot) => {
+  activeModalSlot = slot;
+  const all = [...(bmsPacksByRack[1] || []), ...(bmsPacksByRack[2] || [])];
+  const p = all.find(x => x.slot === slot);
+  if (p) {
+    const curr = Number(p.a ?? 0), volt = Number(p.batt_v ?? 0), pw = volt * curr;
+    setText("modalTitle", `Pack #${p.slot} (Rack ${p.rack}, ID #${p.slave_id})`);
+    const mb = document.getElementById("modalBadge");
+    mb.textContent = curr > 0.2 ? "↑ CHARGING" : (curr < -0.2 ? "↓ DISCHARGING" : "• STANDBY");
+    mb.className = "badge " + (curr > 0.2 ? "ok" : (curr < -0.2 ? "warn" : "idle"));
+    document.getElementById("modalBattFill").style.width = `${Math.max(4, Math.min(100, p.soc ?? 0))}%`;
+    setText("modalSocBig", p.soc ?? 0);
+    setText("modalPowerW", fmtPower(pw));
+    setText("modalMetaInfo", `Volt: ${volt.toFixed(2)} V · Arus: ${curr.toFixed(2)} A`);
+    setText("mTileSoh", `${p.soh ?? 100}%`);
+    setText("mTileTemp", `${p.t ?? "-"}°C`);
+    setText("mTileCycle", p.cycles ?? 0);
+    setText("mTileDelta", (p.mn && p.mx) ? `${p.mx - p.mn} mV` : "--");
+  }
+  if (packCellsCache[slot]) renderCellsDetail(packCellsCache[slot]);
+  else {
+    document.getElementById("cellBarsChart").innerHTML = "";
+    document.getElementById("cellCardsGrid").innerHTML = `<div class="muted">Mengambil data 15 cell dari ESP32...</div>`;
+  }
+  document.getElementById("btnRequestCells").onclick = () => readPackCells(slot);
+  document.getElementById("detailModal").classList.remove("hidden");
+  readPackCells(slot);
+};
+
+function renderCellsDetail(c) {
+  packCellsCache[c.slot] = c;
+  if (activeModalSlot !== c.slot) return;
+  setText("cMaxV", `${c.max_mv} mV`);
+  setText("cMinV", `${c.min_mv} mV`);
+  const arr = c.cells_mv || [];
+  const avg = arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
+  setText("cAvgV", `${avg} mV`);
+  setText("mTileDelta", `${c.delta_mv ?? (c.max_mv - c.min_mv)} mV`);
+
+  const minBar = (c.min_mv || 3200) - 6;
+  const span = Math.max(10, (c.max_mv || 3300) - minBar);
+  document.getElementById("cellBarsChart").innerHTML = arr.map((mv, i) => {
+    const h = mv ? Math.max(18, Math.min(100, ((mv - minBar) / span) * 85)) : 8;
+    const cls = mv === c.max_mv ? "is-max" : (mv === c.min_mv ? "is-min" : "");
+    return `<div class="bar-col"><div class="bar-fill ${cls}" style="height:${h}%"></div><span class="bar-idx">${i + 1}</span></div>`;
+  }).join("");
+
+  document.getElementById("cellCardsGrid").innerHTML = arr.map((mv, i) => {
+    const cls = mv === c.max_mv ? "is-max" : (mv === c.min_mv ? "is-min" : "");
+    return `<div class="cell-card ${cls}"><div class="cell-card-top"><span>Cell ${i + 1}</span></div><div class="cell-mv">${mv} mV</div></div>`;
+  }).join("");
+}
+
+function connectMqtt() {
+  mqttClient = mqtt.connect(MQTT_CONFIG.url, {
+    clientId: "web-addmedia-" + Math.random().toString(16).slice(2, 8),
+    username: MQTT_CONFIG.username,
+    password: MQTT_CONFIG.password,
+    clean: true,
+    reconnectPeriod: 3000
+  });
+
+  mqttClient.on("connect", () => {
+    document.getElementById("mqttDot").className = "mqtt-dot online";
+    setStatusPill("pill-mqtt", "MQTT: OK", "ok");
+    mqttClient.subscribe([
+      INV_BASE, INV_ENERGY, INV_PARAMS, INV_ACK, INV_STATUS,
+      BMS_SUMMARY, BMS_RACK_1, BMS_RACK_2, BMS_PACKS_R1, BMS_PACKS_R2, BMS_CELLS_WILD, BMS_STATUS, BMS_ACK_OTA
+    ]);
+    appendLog("MQTT connected & subscribed.");
+  });
+
+  mqttClient.on("close", () => {
+    document.getElementById("mqttDot").className = "mqtt-dot offline";
+    setStatusPill("pill-mqtt", "MQTT: OFF", "err");
+  });
+
+  mqttClient.on("message", (topic, payload) => {
+    const text = payload.toString();
+    if (topic === INV_STATUS) {
+      const online = text.trim().toLowerCase() === "online";
+      setStatusPill("pill-dev", online ? "INV: ONLINE" : "INV: OFF", online ? "ok" : "err");
+      return;
+    }
+    if (topic === BMS_STATUS) {
+      const online = text.trim().toLowerCase() === "online";
+      setStatusPill("pill-bms", online ? "BMS: ONLINE" : "BMS: OFF", online ? "ok" : "err");
+      const dbb = document.getElementById("dashBmsBadge");
+      dbb.textContent = online ? "ONLINE" : "OFFLINE";
+      dbb.className = "badge " + (online ? "ok" : "err");
+      const bpb = document.getElementById("bmsPageBadge");
+      bpb.textContent = online ? "ONLINE" : "OFFLINE";
+      bpb.className = "badge " + (online ? "ok" : "err");
+      return;
+    }
+    try {
+      const json = JSON.parse(text);
+      if (topic === INV_BASE) renderTelemetry(json);
+      else if (topic === INV_ENERGY) renderEnergy(json);
+      else if (topic === INV_PARAMS) {
+        PARAM_DEFS.forEach(def => {
+          setText(`cur1-${def.key}`, def.fmt(json.inverter_1));
+          setText(`cur2-${def.key}`, def.fmt(json.inverter_2));
+        });
+      }
+      else if (topic === INV_ACK) {
+        const msg = `ACK INV [${json.target}] ${json.command}: ${json.ok ? "OK" : "GAGAL"} (${json.detail})`;
+        setText("cmd-log", msg); appendLog(msg);
+      }
+      else if (topic === BMS_SUMMARY) renderBmsSummary(json);
+      else if (topic === BMS_RACK_1) renderRackCard(1, json);
+      else if (topic === BMS_RACK_2) renderRackCard(2, json);
+      else if (topic === BMS_PACKS_R1) { bmsPacksByRack[1] = json.packs || []; renderBmsPacks(); }
+      else if (topic === BMS_PACKS_R2) { bmsPacksByRack[2] = json.packs || []; renderBmsPacks(); }
+      else if (topic.startsWith(BMS_BASE + "/cells/pack/")) renderCellsDetail(json);
+      else if (topic === BMS_ACK_OTA) {
+        const msg = `ACK BMS OTA: ${json.ok ? "OK" : "GAGAL"} (${json.detail})`;
+        setText("cmd-log", msg); appendLog(msg);
+      }
+    } catch (e) {}
+  });
+}
+
+function publishTo(topic, obj) {
+  if (!mqttClient || !mqttClient.connected) { setText("cmd-log", "MQTT belum terhubung!"); return; }
+  mqttClient.publish(topic, JSON.stringify(obj));
+}
+
+window.readPackCells = (slot) => publishTo(BMS_CMD_CELLS, { pack: slot });
+window.scanAllCells  = () => publishTo(BMS_CMD_CELLS, { all: true });
+
+window.saveRowParam = (key) => {
+  if (!settingsUnlocked) return;
+  const val = document.getElementById(`in-${key}`).value;
+  if (val === "") { setText("cmd-log", `Isi nilai untuk ${key} dulu.`); return; }
+  const target = document.getElementById("set-target").value;
+  publishTo(INV_CMD, { cmd: "set_param", target, param: key, value: Number(val) });
+  setText("cmd-log", `Mengirim ${key} = ${val} ke ${target}...`);
+};
+
+window.sendSyncTime = (target) => {
+  if (!settingsUnlocked) return;
+  publishTo(INV_CMD, { cmd: "sync_time", target });
+  setText("cmd-log", `Mengirim perintah sync jam ke ${target}...`);
+};
+
+// Event Listeners
+document.getElementById("btnMenuToggle").addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("headerDropdown").classList.toggle("hidden");
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".header-menu-wrap")) document.getElementById("headerDropdown").classList.add("hidden");
+});
+document.getElementById("btnOpenInfo").addEventListener("click", () => {
+  document.getElementById("headerDropdown").classList.add("hidden");
+  document.getElementById("infoModal").classList.remove("hidden");
+});
+document.getElementById("closeInfoBtn").addEventListener("click", () => document.getElementById("infoModal").classList.add("hidden"));
+document.getElementById("closeModalBtn").addEventListener("click", () => { activeModalSlot = null; document.getElementById("detailModal").classList.add("hidden"); });
+
+document.querySelectorAll(".chart-metric-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".chart-metric-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    chartMetric = btn.dataset.metric || "w";
+    updateRackChart();
+  });
+});
+
+document.querySelectorAll(".rack-filter").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".rack-filter").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    rackFilter = btn.dataset.rack;
+    renderBmsPacks();
+  });
+});
+
+document.getElementById("btn-unlock").addEventListener("click", async () => {
+  const pw = document.getElementById("auth-pass").value;
+  const hash = await sha256Hex(pw);
+  if (hash === SETTINGS_PASS_SHA256) {
+    settingsUnlocked = true;
+    document.getElementById("auth-gate").classList.add("hidden");
+    document.getElementById("settings-content").classList.remove("hidden");
+    setText("auth-err", "");
+    publishTo(INV_CMD, { cmd: "read_params", target: "all" });
+  } else {
+    setText("auth-err", "Password salah!");
+  }
+});
+document.getElementById("auth-pass").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") document.getElementById("btn-unlock").click();
+});
+document.getElementById("btn-lock").addEventListener("click", () => {
+  settingsUnlocked = false;
+  document.getElementById("auth-pass").value = "";
+  document.getElementById("settings-content").classList.add("hidden");
+  document.getElementById("auth-gate").classList.remove("hidden");
+});
+
+document.getElementById("btn-read-params").addEventListener("click", () => {
+  if (!settingsUnlocked) return;
+  publishTo(INV_CMD, { cmd: "read_params", target: "all" });
+  setText("cmd-log", "Membaca ulang parameter inverter...");
+});
+
+document.getElementById("btn-save-bms").addEventListener("click", () => {
+  if (!settingsUnlocked) return;
+  const cfg = {
+    max_chg_a: Number(document.getElementById("bms-max-chg").value),
+    max_disch_a: Number(document.getElementById("bms-max-dis").value),
+    cv_v: Number(document.getElementById("bms-cv").value),
+    cutoff_v: Number(document.getElementById("bms-cutoff").value),
+    soc_to_grid: Number(document.getElementById("bms-stg").value),
+    soc_to_batt: Number(document.getElementById("bms-stb").value)
+  };
+  publishTo(BMS_CMD_INV, cfg);
+  setText("cmd-log", "Config BMS bridge dikirim...");
+});
+
+document.getElementById("btn-ota-inv").addEventListener("click", () => {
+  if (!settingsUnlocked) return;
+  const url = document.getElementById("ota-url-inv").value.trim();
+  if (url.length < 10) { setText("cmd-log", "Masukkan URL Raw GitHub untuk Growatt Paralel."); return; }
+  if (confirm("Kirim perintah OTA ke ESP32 Growatt Paralel?")) {
+    publishTo(INV_CMD, { cmd: "ota", url });
+    setText("cmd-log", "Perintah OTA Growatt dikirim...");
+  }
+});
+
+document.getElementById("btn-ota-bms").addEventListener("click", () => {
+  if (!settingsUnlocked) return;
+  const url = document.getElementById("ota-url-bms").value.trim();
+  if (url.length < 10) { setText("cmd-log", "Masukkan URL Raw GitHub untuk BMS Komunikator."); return; }
+  if (confirm("Kirim perintah OTA ke ESP32 BMS Komunikator?")) {
+    publishTo(BMS_CMD_OTA, { url });
+    setText("cmd-log", "Perintah OTA BMS dikirim...");
+  }
+});
+
+connectMqtt();
+</script>
+</body>
+</html>
