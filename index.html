@@ -810,7 +810,7 @@
       </div>
     </section>
 
-    <footer class="credit">AddMedia PLTS · Device ID: <code>addmedia_plts</code> · Quadro Daya Nusantara</footer>
+    <footer class="credit">AddMedia PLTS · Device ID: <code>addmedia_plts</code> · Quadro Daya Nusatama</footer>
   </div>
 
   <!-- MODAL DETAIL 15 CELL -->
@@ -1182,14 +1182,26 @@ function renderTelemetry(d) {
   setText("info-inv", `${ip} / ${fw}`);
   setText("inv-ip-meta", `IP Lokal: ${ip}`);
 
-  const srcCls = d.load_source === "battery" ? "ok" : (d.load_source === "grid" || d.load_source === "pv_and_grid" ? "warn" : "err");
-  setStatusPill("pill-source", "SOURCE: " + formatSourceLabel(d.load_source), srcCls);
-
   const pvW   = Number(d.total_pv_power_w ?? 0);
   const gridW = Number(d.total_grid_power_w ?? 0);
   const loadW = Number(d.total_load_power_w ?? 0);
   const battW = Number(d.total_battery_power_w ?? 0);
   const soc   = Number(d.battery_soc_pct ?? 0);
+
+  let effSrc = (d.load_source || "standby").toLowerCase();
+  let modeTxt = d.system_status_text || "-";
+  if (modeTxt === "Unknown" || modeTxt === "-" || (effSrc === "standby" && (pvW > 10 || loadW > 20 || gridW > 20))) {
+    if (pvW > 10 && loadW > 20 && gridW > 20) { effSrc = "pv_and_grid"; modeTxt = "PV & Grid"; }
+    else if (pvW > 10 && battW < -10 && loadW > 20) { effSrc = "battery"; modeTxt = "PV Charge & Discharge"; }
+    else if (pvW > 10 && loadW > 20) { effSrc = "battery"; modeTxt = "PV & Battery Discharge"; }
+    else if (pvW > 10) { effSrc = "pv"; modeTxt = "PV Wake-Up / Charge"; }
+    else if (gridW > 20 && loadW > 20) { effSrc = "grid"; modeTxt = "Bypass (Grid)"; }
+    else if (battW > 20 && loadW > 20) { effSrc = "battery"; modeTxt = "Discharge (Battery)"; }
+    else if (modeTxt === "Unknown") { modeTxt = "Standby (PV Wait)"; }
+  }
+
+  const srcCls = (effSrc === "battery" || effSrc === "pv") ? "ok" : ((effSrc === "grid" || effSrc === "pv_and_grid") ? "warn" : (effSrc === "fault" ? "err" : "idle"));
+  setStatusPill("pill-source", "SOURCE: " + (effSrc === "pv" ? "PV SOLAR" : formatSourceLabel(effSrc)), srcCls);
 
   // Energy Flow Dashboard Update (Tab Utama)
   autoMaxPvKw   = updateAutoMax(autoMaxPvKw, pvW / 1000, 3, 1);
@@ -1239,11 +1251,10 @@ function renderTelemetry(d) {
   if (d.total_pv_energy_today_kwh !== undefined) renderEnergy(d);
 
   const nowStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
-  const modeTxt = d.system_status_text || "-";
   const modeBadge = document.getElementById("dash-mode-badge");
-  const modeIcon = d.load_source === "battery" ? "🔋" : (d.load_source === "grid" || d.load_source === "pv_and_grid" ? "⚡" : (d.load_source === "fault" ? "⚠️" : "☀️"));
+  const modeIcon = effSrc === "battery" ? "🔋" : (effSrc === "grid" || effSrc === "pv_and_grid" ? "⚡" : (effSrc === "fault" ? "⚠️" : "☀️"));
   modeBadge.textContent = `${modeIcon} ${modeTxt}`;
-  modeBadge.className = "badge " + (d.load_source === "battery" ? "ok" : (d.load_source === "grid" || d.load_source === "pv_and_grid" ? "warn" : (d.load_source === "fault" ? "err" : "idle")));
+  modeBadge.className = "badge " + ((effSrc === "battery" || effSrc === "pv") ? "ok" : ((effSrc === "grid" || effSrc === "pv_and_grid") ? "warn" : (effSrc === "fault" ? "err" : "idle")));
   setText("dash-updated", `Update: ${nowStr}`);
 
   // Tab Inverter Gauges & PV Boxes (with auto-scale & double-ring gradient)
