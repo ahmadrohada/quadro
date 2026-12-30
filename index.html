@@ -13,7 +13,52 @@
       --muted: #8b9bb4; --green: #22c55e; --green-soft: rgba(34, 197, 94, 0.16);
       --orange: #f59e0b; --red: #ef4444; --blue: #38bdf8;
       --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      --track: rgba(148,163,184,0.16);
     }
+    [data-theme="light"] {
+      --bg: #f1f5f9; --card: #ffffff; --card2: #f8fafc; --line: #e2e8f0; --text: #0f172a;
+      --muted: #64748b; --green: #16a34a; --green-soft: #dcfce7;
+      --orange: #d97706; --red: #dc2626; --blue: #0284c7;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --track: #e2e8f0;
+    }
+    [data-theme="light"] .ef-card { background: radial-gradient(circle at 50% 38%, rgba(245, 158, 11, 0.10) 0%, #ffffff 65%, #f8fafc 100%); border-color: #cbd5e1; }
+    [data-theme="light"] .ef-inv-box { background: #ffffff; box-shadow: 0 0 20px rgba(245, 158, 11, 0.18); }
+    [data-theme="light"] .ef-batt-cyl { background: #e2e8f0; border-color: #94a3b8; }
+    [data-theme="light"] .ef-pv-pill { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.45); }
+    [data-theme="light"] .ef-pv-list b { color: #d97706; }
+    [data-theme="light"] .ef-endurance strong { color: #15803d; }
+    [data-theme="light"] .ef-line { stroke: #cbd5e1; }
+    [data-theme="light"] .fw-pill { color: #334155; }
+    [data-theme="light"] .badge.ok { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    [data-theme="light"] .badge.warn { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    [data-theme="light"] .badge.err { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    [data-theme="light"] .badge.idle { background: #e2e8f0; color: #334155; }
+    [data-theme="light"] .nav-tab-btn { color: #475569; }
+    [data-theme="light"] .nav-tab-btn.active { background: linear-gradient(135deg, #0f172a, #1e293b); color: #ffffff; border-color: #0f172a; }
+    [data-theme="light"] .gauge-item { background: linear-gradient(155deg, #f8fafc 0%, #ffffff 100%); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05); }
+    [data-theme="light"] .gauge-item.gi-pv { background: linear-gradient(155deg, #fffbeb 0%, #fef3c7 45%, #ffffff 100%); border-color: #fde68a; }
+    [data-theme="light"] .gauge-item.gi-load { background: linear-gradient(155deg, #eff6ff 0%, #dbeafe 45%, #ffffff 100%); border-color: #bfdbfe; }
+    [data-theme="light"] .gauge-item.gi-grid { background: linear-gradient(155deg, #fff1f2 0%, #ffe4e6 45%, #ffffff 100%); border-color: #fecdd3; }
+    [data-theme="light"] .gauge-item.gi-batt { background: linear-gradient(155deg, #ecfdf5 0%, #d1fae5 45%, #ffffff 100%); border-color: #a7f3d0; }
+    [data-theme="light"] .gauge-item.gi-volt { background: linear-gradient(155deg, #f0f9ff 0%, #e0f2fe 45%, #ffffff 100%); border-color: #bae6fd; }
+    [data-theme="light"] .pv-box { background: linear-gradient(160deg, #f8fafc 0%, #ffffff 100%); }
+    [data-theme="light"] .pv-kwh-pill { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    [data-theme="light"] .inv-mini-panel { background: linear-gradient(155deg, #f0f9ff 0%, #ffffff 100%); border-color: #bae6fd; }
+    [data-theme="light"] .rack-slot-list { background: #f1f5f9; }
+    [data-theme="light"] .rm-soc-bar { background: #e2e8f0; }
+    [data-theme="light"] .rm-cycle-pill { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    [data-theme="light"] .cur-badge { color: #1d4ed8; }
+    [data-theme="light"] input, [data-theme="light"] select { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    [data-theme="light"] .cell-bars { background: #ffffff; }
+    [data-theme="light"] .panel-title { color: #334155; }
+    [data-theme="light"] .drop-item:hover { background: #eff6ff; }
+    [data-theme="light"] .big-batt { background: #ffffff; }
+    [data-theme="light"] .msg { color: #0284c7; }
+
+    .dash-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: start; }
+    .dash-right { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .dash-grid .card { margin-bottom: 0; }
     body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.4; }
     .container { max-width: 1280px; margin: 0 auto; padding: 14px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 14px; }
@@ -117,19 +162,19 @@
     .gauge-svg { width: 100%; max-width: 185px; margin: 0 auto; display: block; }
     .g-outer { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.45; }
     .g-outer.o-pv { stroke: #f59e0b; } .g-outer.o-load { stroke: #38bdf8; } .g-outer.o-grid { stroke: #fb7185; } .g-outer.o-batt { stroke: #22c55e; } .g-outer.o-volt { stroke: #38bdf8; }
-    .g-track { fill: none; stroke: rgba(148,163,184,0.16); stroke-width: 12; stroke-linecap: round; }
+    .g-track { fill: none; stroke: var(--track); stroke-width: 12; stroke-linecap: round; }
     .g-fill { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
     .g-green { stroke: #22c55e; }
     .g-orange { stroke: #f59e0b; }
     .g-red { stroke: #ef4444; }
     .g-blue { stroke: #38bdf8; }
     .g-disch { stroke: #ef4444; }
-    .g-zero-tick { stroke: #94a3b8; stroke-width: 2.5; stroke-linecap: round; }
-    .g-val { font-size: 27px; font-weight: 800; fill: #f8fafc; text-anchor: middle; }
+    .g-zero-tick { stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; }
+    .g-val { font-size: 27px; font-weight: 800; fill: var(--text); text-anchor: middle; }
     .g-val-md { font-size: 23px; }
-    .g-unit { font-size: 13px; font-weight: 600; fill: #94a3b8; }
-    .g-sub { font-size: 10.5px; fill: #94a3b8; text-anchor: middle; font-weight: 600; }
-    .g-name { font-size: 10.5px; fill: #cbd5e1; text-anchor: middle; font-weight: 800; letter-spacing: 0.5px; }
+    .g-unit { font-size: 13px; font-weight: 600; fill: var(--muted); }
+    .g-sub { font-size: 10.5px; fill: var(--muted); text-anchor: middle; font-weight: 600; }
+    .g-name { font-size: 10.5px; fill: var(--text); text-anchor: middle; font-weight: 800; letter-spacing: 0.5px; opacity: 0.85; }
     .g-min, .g-max { font-size: 10px; fill: var(--muted); text-anchor: middle; font-weight: 600; }
 
     /* KPI / Sync / PV Boxes */
@@ -211,7 +256,7 @@
     .ring-center strong { font-size: 11px; color: var(--text); line-height: 1.1; }
     .ring-center small { font-size: 9px; color: var(--muted); font-weight: 700; }
 
-    .rack-slot-list { padding: 10px; display: flex; flex-direction: column; gap: 7px; background: #0d1219; }
+    .rack-slot-list { padding: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; background: #0d1219; }
     .rack-module { display: grid; grid-template-columns: 155px 1fr auto; align-items: center; gap: 10px; background: var(--card2); border: 1px solid var(--line); border-left: 4px solid #22c55e; border-radius: 10px; padding: 8px 10px; cursor: pointer; transition: transform .12s, border-color .15s; }
     .rack-module:hover { transform: translateY(-1px); border-color: #38bdf8; }
     .rack-module.is-discharging { border-left-color: #f59e0b; }
@@ -302,7 +347,9 @@
 
     .credit { text-align: center; font-size: 11.5px; color: var(--muted); padding: 10px 0 18px; }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
+      .dash-grid { grid-template-columns: 1fr; }
+      .rack-slot-list { grid-template-columns: 1fr; }
       .gauges-grid, .kpi-grid-4, .bms-sync-grid, .rack-cabinets-wrap, .inv2-grid, .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .param-card { grid-template-columns: 1fr; gap: 8px; }
       .top-nav-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
@@ -351,6 +398,7 @@
         <span id="pill-dev" class="badge err hdr-desk-pill">INV: OFF</span>
         <span id="pill-bms" class="badge err hdr-desk-pill">BMS: OFF</span>
         <span id="pill-source" class="badge warn hdr-desk-pill">SOURCE: -</span>
+        <button id="btnThemeToggle" class="btn-menu-icon" type="button" title="Ganti Tema (Dark / Light)" aria-label="Tema">☀️</button>
         <button id="btnMenuToggle" class="btn-menu-icon" type="button" aria-label="Menu">☰</button>
         <div id="headerDropdown" class="header-dropdown hidden">
           <div class="mobile-status-grid">
@@ -392,6 +440,7 @@
 
     <!-- TAB 1: UTAMA (ENERGY FLOW DASHBOARD) -->
     <section id="tab-dash" class="tab-panel">
+      <div class="dash-grid">
       <div class="card ef-card">
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -525,28 +574,30 @@
         </div>
       </div>
 
-      <!-- Card 2: Chart.js Trend Daya Sistem -->
-      <div class="card">
-        <div class="chart-head">
-          <span class="panel-title">📈 Grafik Trend</span>
+      <!-- Kolom Kanan Desktop: Grafik Trend + BMS Komunikator -->
+      <div class="dash-right">
+        <div class="card">
+          <div class="chart-head">
+            <span class="panel-title">📈 Grafik Trend</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="powerChart"></canvas>
+          </div>
         </div>
-        <div class="chart-canvas-wrap">
-          <canvas id="powerChart"></canvas>
+
+        <div class="card inv-mini-panel">
+          <div class="bms-sync-head">
+            <span>🔋 BMS Komunikator</span>
+            <span id="dashBmsBadge" class="badge idle">OFFLINE</span>
+          </div>
+          <div class="bms-sync-grid mono">
+            <div class="bms-sync-item"><small>TEGANGAN / ARUS</small><strong id="dashBmsVI">- V / - A</strong></div>
+            <div class="bms-sync-item"><small>DAYA BMS / SOC</small><strong id="dashBmsWS">0 W · -%</strong></div>
+            <div class="bms-sync-item"><small>RACK 1 (P/A/SOC)</small><strong id="dashBmsR1">-</strong></div>
+            <div class="bms-sync-item"><small>RACK 2 (P/A/SOC)</small><strong id="dashBmsR2">-</strong></div>
+          </div>
         </div>
       </div>
-
-      <!-- Card 3: BMS Komunikator -->
-      <div class="card inv-mini-panel">
-        <div class="bms-sync-head">
-          <span>🔋 BMS Komunikator</span>
-          <span id="dashBmsBadge" class="badge idle">OFFLINE</span>
-        </div>
-        <div class="bms-sync-grid mono">
-          <div class="bms-sync-item"><small>TEGANGAN / ARUS</small><strong id="dashBmsVI">- V / - A</strong></div>
-          <div class="bms-sync-item"><small>DAYA BMS / SOC</small><strong id="dashBmsWS">0 W · -%</strong></div>
-          <div class="bms-sync-item"><small>RACK 1 (P/A/SOC)</small><strong id="dashBmsR1">-</strong></div>
-          <div class="bms-sync-item"><small>RACK 2 (P/A/SOC)</small><strong id="dashBmsR2">-</strong></div>
-        </div>
       </div>
     </section>
 
@@ -1995,6 +2046,38 @@ updateSunOrb();
 setInterval(updateSunOrb, 60000);
 initWeather();
 setInterval(initWeather, 900000);
+
+function applyTheme(theme) {
+  const isLight = theme === "light";
+  document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+  const btn = document.getElementById("btnThemeToggle");
+  if (btn) btn.textContent = isLight ? "🌙" : "☀️";
+  localStorage.setItem("addmedia_theme", isLight ? "light" : "dark");
+
+  const txtColor = isLight ? "#475569" : "#94a3b8";
+  const gridColor = isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.14)";
+  Chart.defaults.color = txtColor;
+  Chart.defaults.borderColor = gridColor;
+  [powerChart, invPvChart, rackCompareChart].forEach(ch => {
+    if (!ch) return;
+    if (ch.options?.scales?.x?.ticks) ch.options.scales.x.ticks.color = txtColor;
+    if (ch.options?.scales?.y?.ticks) ch.options.scales.y.ticks.color = txtColor;
+    if (ch.options?.scales?.y?.grid) ch.options.scales.y.grid.color = gridColor;
+    if (ch.options?.plugins?.legend?.labels) ch.options.plugins.legend.labels.color = txtColor;
+    ch.update("none");
+  });
+  if (invPvChart?.data?.datasets?.[4]) {
+    invPvChart.data.datasets[4].borderColor = isLight ? "#0f172a" : "#f8fafc";
+    invPvChart.update("none");
+  }
+}
+
+document.getElementById("btnThemeToggle").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  applyTheme(cur === "light" ? "dark" : "light");
+});
+
+applyTheme(localStorage.getItem("addmedia_theme") || "dark");
 
 connectMqtt();
 </script>
