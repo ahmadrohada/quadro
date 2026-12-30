@@ -82,7 +82,13 @@
     .mqtt-sub { font-size: 11.5px; color: var(--muted); }
     .header-menu-wrap { position: relative; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .btn-menu-icon { background: var(--card2); border: 1px solid var(--line); color: var(--text); border-radius: 9px; padding: 5px 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
-    .header-dropdown { position: absolute; right: 0; top: calc(100% + 8px); width: 245px; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55); padding: 8px; z-index: 60; display: flex; flex-direction: column; gap: 4px; }
+    .header-dropdown { position: absolute; right: 0; top: calc(100% + 8px); width: 280px; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55); padding: 8px; z-index: 60; display: flex; flex-direction: column; gap: 6px; }
+    .drop-bms-box { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 8px; }
+    .drop-bms-box .bms-sync-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 6px; }
+    .drop-bms-box .bms-sync-grid { display: grid; grid-template-columns: 1fr; gap: 4px; }
+    .drop-bms-box .bms-sync-item { padding: 4px 6px; background: var(--card2); border-radius: 6px; border: 1px solid var(--line); }
+    .drop-bms-box .bms-sync-item small { font-size: 9px; display: block; opacity: 0.7; }
+    .drop-bms-box .bms-sync-item strong { font-size: 11px; }
     .mobile-status-grid { display: none; grid-template-columns: 1fr 1fr; gap: 5px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
     .mobile-status-grid .badge { justify-content: center; font-size: 10px; padding: 4px 6px; }
     .drop-item { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -447,6 +453,18 @@
           </div>
           <button id="btnOpenInfo" class="drop-item" type="button">⊞ Info Modul &amp; Log MQTT</button>
           <button class="drop-item" type="button" onclick="switchTab('tab-guide')">📖 Panduan Entitas</button>
+          <div class="drop-bms-box">
+            <div class="bms-sync-head">
+              <span>🔋 BMS Komunikator</span>
+              <span id="dashBmsBadge" class="badge idle">OFFLINE</span>
+            </div>
+            <div class="bms-sync-grid mono">
+              <div class="bms-sync-item"><small>TEGANGAN / ARUS</small><strong id="dashBmsVI">- V / - A</strong></div>
+              <div class="bms-sync-item"><small>DAYA BMS / SOC</small><strong id="dashBmsWS">0 W · -%</strong></div>
+              <div class="bms-sync-item"><small>RACK 1 (P/A/SOC)</small><strong id="dashBmsR1">-</strong></div>
+              <div class="bms-sync-item"><small>RACK 2 (P/A/SOC)</small><strong id="dashBmsR2">-</strong></div>
+            </div>
+          </div>
           <div class="drop-meta mono" id="hdr-broker-meta">wss://mqtt.quadrodaya.co.id/mqtt</div>
         </div>
       </div>
@@ -620,19 +638,6 @@
           </div>
           <div class="chart-canvas-wrap">
             <canvas id="powerChart"></canvas>
-          </div>
-        </div>
-
-        <div class="card inv-mini-panel">
-          <div class="bms-sync-head">
-            <span>🔋 BMS Komunikator</span>
-            <span id="dashBmsBadge" class="badge idle">OFFLINE</span>
-          </div>
-          <div class="bms-sync-grid mono">
-            <div class="bms-sync-item"><small>TEGANGAN / ARUS</small><strong id="dashBmsVI">- V / - A</strong></div>
-            <div class="bms-sync-item"><small>DAYA BMS / SOC</small><strong id="dashBmsWS">0 W · -%</strong></div>
-            <div class="bms-sync-item"><small>RACK 1 (P/A/SOC)</small><strong id="dashBmsR1">-</strong></div>
-            <div class="bms-sync-item"><small>RACK 2 (P/A/SOC)</small><strong id="dashBmsR2">-</strong></div>
           </div>
         </div>
 
