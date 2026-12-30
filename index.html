@@ -96,12 +96,12 @@
     .ef-house { display: flex; flex-direction: column; align-items: center; text-align: center; }
     .ef-endurance { text-align: right; }
     .ef-endurance small { display: block; font-size: 10px; color: var(--muted); letter-spacing: .5px; }
-    .ef-endurance strong { font-size: 16px; font-weight: 800; color: #4ade80; }
+    .ef-endurance strong { font-size: 13px; font-weight: 800; color: #4ade80; white-space: nowrap; }
     .ef-stats-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
     .ef-stats-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-    .ef-tile { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; }
-    .ef-tile small { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); letter-spacing: .3px; margin-bottom: 2px; white-space: nowrap; }
-    .ef-tile strong { display: block; font-size: 13.5px; font-weight: 800; color: var(--text); white-space: nowrap; }
+    .ef-tile { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; min-width: 0; overflow: hidden; }
+    .ef-tile small { display: block; font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: .2px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ef-tile strong { display: block; font-size: 12.5px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* Summary & Gauges (Dark Theme) */
     .summary-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
@@ -317,9 +317,11 @@
       .inv-gauges-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
       .kpi-grid-4, .bms-sync-grid, .inv2-grid, .form-grid-2 { grid-template-columns: 1fr; }
       .pv4-grid, .form-grid-3, .modal-stats, .ef-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-      .ef-stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-      .ef-tile { padding: 8px 8px; }
-      .ef-tile strong { font-size: 12px; }
+      .ef-stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      .ef-tile { padding: 7px 6px; }
+      .ef-tile small { font-size: 8.5px; }
+      .ef-tile strong { font-size: 11px; }
+      .ef-endurance strong { font-size: 11.5px; }
       .ef-inv-box { width: 88px; height: 86px; }
       .stat-tile { padding: 6px 8px; gap: 6px; }
       .ring-icon { width: 28px; height: 28px; font-size: 12px; }
@@ -426,7 +428,7 @@
                   <div id="ef-batt-fill" class="ef-batt-fill" style="height:0%"></div>
                   <span id="ef-batt-pct" class="ef-batt-pct">0%</span>
                 </div>
-                <div class="mono" style="font-size:11px;color:#cbd5e1;margin-top:4px;" id="ef-batt-v">0 V</div>
+                <div class="mono" style="font-size:10.5px;color:#cbd5e1;margin-top:4px;white-space:nowrap;" id="ef-batt-v">0 V</div>
               </div>
               <div style="text-align:left;white-space:nowrap;" class="mono">
                 <div style="font-size:11px;color:#94a3b8;white-space:nowrap;" id="ef-batt-a">0 A</div>
@@ -1376,15 +1378,16 @@ function renderTelemetry(d) {
     battFillEl.style.background = soc <= 20 ? "linear-gradient(180deg,#f87171,#dc2626)" : (soc <= 50 ? "linear-gradient(180deg,#fde047,#f59e0b)" : "linear-gradient(180deg,#4ade80,#16a34a)");
   }
   const battFlowW = -battW; // Konvensi standar baterai: negatif = discharge, positif = charge
+  const battVShow = (d.battery_voltage_v !== undefined && d.battery_voltage_v !== null) ? Number(d.battery_voltage_v).toFixed(1) : "-";
   setText("ef-batt-pct", `${soc}%`);
-  setText("ef-batt-v", `${d.battery_voltage_v ?? "-"} V`);
+  setText("ef-batt-v", `${battVShow} V`);
   setText("ef-batt-w", fmtPower(battFlowW));
   const i1 = d.inverter_1 || {}, i2 = d.inverter_2 || {};
   const t1 = i1.inverter_temp_c !== undefined ? Number(i1.inverter_temp_c).toFixed(1) : (d.inverter_temp_c ?? "-");
   const t2 = i2.inverter_temp_c !== undefined ? Number(i2.inverter_temp_c).toFixed(1) : "-";
   const invTempEl = document.getElementById("ef-inv-temp");
   if (invTempEl) invTempEl.innerHTML = `I1 ${t1}°C<br>I2 ${t2}°C`;
-  setText("ef-tile-temp", `${t1} / ${t2} °C`);
+  setText("ef-tile-temp", `${t1}/${t2}°C`);
   setText("ef-inv-pct", `${d.average_load_pct ?? 0}%`);
   setText("ef-grid-w", fmtPower(gridW));
   setText("ef-grid-v", `${Number(d.grid_voltage_v ?? 0).toFixed(0)} V`);
@@ -1406,7 +1409,6 @@ function renderTelemetry(d) {
 
   // KPI / Flow Stats
   setText("d-inv-kw", fmtPower(loadW));
-  const battVShow = (d.battery_voltage_v !== undefined && d.battery_voltage_v !== null) ? Number(d.battery_voltage_v).toFixed(1) : "-";
   setText("d-batt-sv", `${battVShow}V / ${d.battery_soc_pct ?? "-"}%`);
 
   if (d.total_pv_energy_today_kwh !== undefined) renderEnergy(d);
