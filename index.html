@@ -514,6 +514,13 @@
             <span>Batt / Load: <b id="ef-batt-ratio" style="color:var(--text);">0%</b></span>
           </div>
         </div>
+
+        <!-- Row 4: Peak Hari Ini (Dari ESP32 Inverter) -->
+        <div class="ef-stats-3 mono" style="margin-top:8px;">
+          <div class="ef-tile"><small>☀️ PEAK PV</small><strong id="ef-peak-pv" style="color:#fde047;">0 W</strong><span class="muted" style="font-size:10px;" id="ef-peak-pv-t">@ --:--</span></div>
+          <div class="ef-tile"><small>🏠 PEAK LOAD</small><strong id="ef-peak-load" style="color:#38bdf8;">0 W</strong><span class="muted" style="font-size:10px;" id="ef-peak-load-t">@ --:--</span></div>
+          <div class="ef-tile"><small>🔋 PEAK BATT</small><strong id="ef-peak-batt" style="color:#4ade80;">0 W</strong><span class="muted" style="font-size:10px;" id="ef-peak-batt-t">@ --:--</span></div>
+        </div>
       </div>
 
       <!-- Card 2: Chart.js Trend Daya Sistem -->
@@ -1298,6 +1305,19 @@ function renderEnergy(e) {
   }
   setText("ef-cover-pct", `${coverPct}%`);
   setText("ef-batt-ratio", `${battRatio}%`);
+
+  if (e.peak_pv_power_w !== undefined) {
+    setText("ef-peak-pv", fmtPower(e.peak_pv_power_w));
+    setText("ef-peak-pv-t", `@ ${e.peak_pv_time || "--:--"}`);
+  }
+  if (e.peak_load_power_w !== undefined) {
+    setText("ef-peak-load", fmtPower(e.peak_load_power_w));
+    setText("ef-peak-load-t", `@ ${e.peak_load_time || "--:--"}`);
+  }
+  if (e.peak_batt_dis_power_w !== undefined) {
+    setText("ef-peak-batt", fmtPower(e.peak_batt_dis_power_w));
+    setText("ef-peak-batt-t", `@ ${e.peak_batt_dis_time || "--:--"}`);
+  }
 
   if (e.inverter_1) {
     setText("i1-epv", `${e.inverter_1.pv_energy_today_kwh ?? 0} / ${e.inverter_1.pv_energy_total_kwh ?? 0} kWh`);
