@@ -1294,9 +1294,10 @@ function renderTelemetry(d) {
     battFillEl.style.height = `${Math.max(4, Math.min(100, soc))}%`;
     battFillEl.style.background = soc <= 20 ? "linear-gradient(180deg,#f87171,#dc2626)" : (soc <= 50 ? "linear-gradient(180deg,#fde047,#f59e0b)" : "linear-gradient(180deg,#4ade80,#16a34a)");
   }
+  const battFlowW = -battW; // Konvensi standar baterai: negatif = discharge, positif = charge
   setText("ef-batt-pct", `${soc}%`);
   setText("ef-batt-v", `${d.battery_voltage_v ?? "-"} V`);
-  setText("ef-batt-w", fmtPower(battW));
+  setText("ef-batt-w", fmtPower(battFlowW));
   const i1 = d.inverter_1 || {}, i2 = d.inverter_2 || {};
   const t1 = i1.inverter_temp_c !== undefined ? Number(i1.inverter_temp_c).toFixed(1) : (d.inverter_temp_c ?? "-");
   const t2 = i2.inverter_temp_c !== undefined ? Number(i2.inverter_temp_c).toFixed(1) : "-";
@@ -1315,7 +1316,7 @@ function renderTelemetry(d) {
   document.getElementById("ef-line-pv")?.setAttribute("class", `ef-line${pvW > 20 ? " pv-on" : ""}`);
   document.getElementById("ef-line-grid")?.setAttribute("class", `ef-line${gridW > 20 ? " grid-on" : ""}`);
   document.getElementById("ef-line-load")?.setAttribute("class", `ef-line${loadW > 20 ? " load-on" : ""}`);
-  document.getElementById("ef-line-batt")?.setAttribute("class", `ef-line${battW > 20 ? " batt-dis" : (battW < -20 ? " batt-chg" : "")}`);
+  document.getElementById("ef-line-batt")?.setAttribute("class", `ef-line${battFlowW < -20 ? " batt-dis" : (battFlowW > 20 ? " batt-chg" : "")}`);
 
   updateSunOrb();
 
@@ -1373,7 +1374,7 @@ function renderTelemetry(d) {
     chartData.pv.push(Number((pvW / 1000).toFixed(3)));
     chartData.load.push(Number((loadW / 1000).toFixed(3)));
     chartData.grid.push(Number((gridW / 1000).toFixed(3)));
-    chartData.batt.push(Number((battW / 1000).toFixed(3)));
+    chartData.batt.push(Number((battFlowW / 1000).toFixed(3)));
     while (chartTs.length > 0 && chartTs[0] < cutoff) {
       chartTs.shift(); chartLabels.shift(); chartData.pv.shift(); chartData.load.shift(); chartData.grid.shift(); chartData.batt.shift();
     }
