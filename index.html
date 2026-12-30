@@ -223,6 +223,11 @@
     .b-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .b-dot.online { background: #22c55e; box-shadow: 0 0 0 2px rgba(34,197,94,.22); }
     .b-dot.offline { background: #ef4444; }
+    .b-dot.scan-blink { animation: dotScanBlink 0.45s ease-in-out 2; }
+    @keyframes dotScanBlink {
+      0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25); }
+      50% { transform: scale(1.55); opacity: 0.35; box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.55); }
+    }
     .rm-soc-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
     .rm-soc-bar { flex: 1; height: 8px; background: #0b0f14; border-radius: 999px; overflow: hidden; }
     .rm-soc-fill { height: 100%; transition: width .35s ease; }
@@ -1576,6 +1581,7 @@ function renderRackCard(rackId, r) {
   renderBmsPacks();
 }
 
+const scanBlinkMap = {};
 function renderBmsPacks() {
   // Rack Cabinet View Only (Rack 1 or Rack 2)
   const cs = document.getElementById("cardSection");
@@ -1601,9 +1607,10 @@ function renderBmsPacks() {
       const modCls = !p.online ? "is-offline" : (isDis ? "is-discharging" : (isChg ? "" : "is-idle"));
       const pillCls = !p.online ? "b-pill-off" : (isDis ? "b-pill-dis" : (isChg ? "b-pill-chg" : "b-pill-idle"));
       const pillTxt = !p.online ? "OFFLINE" : (isDis ? "DISCH" : (isChg ? "CHG" : "IDLE"));
+      const isBlink = p.online && scanBlinkMap[p.slot] && Date.now() < scanBlinkMap[p.slot];
       return `<div class="rack-module ${modCls}" onclick="openPackModal(${p.slot})">
         <div>
-          <div class="rm-name"><span class="b-dot ${p.online ? 'online' : 'offline'}"></span><span>P${p.slot} · ID #${p.slave_id}</span></div>
+          <div class="rm-name"><span class="b-dot ${p.online ? 'online' : 'offline'}${isBlink ? ' scan-blink' : ''}"></span><span>P${p.slot} · ID #${p.slave_id}</span></div>
           <div class="rm-meta"><span class="rm-cycle-pill">↻ ${p.cycles ?? 0} cyc</span><span>SOH ${p.soh ?? 100}%</span><span>${p.t ?? "-"}°C</span></div>
         </div>
         <div>
@@ -1667,6 +1674,15 @@ window.openPackModal = (slot) => {
 
 function renderCellsDetail(c) {
   packCellsCache[c.slot] = c;
+  scanBlinkMap[c.slot] = Date.now() + 1000;
+  const rList = bmsPacksByRack[c.rack] || [];
+  const pItem = rList.find(x => x.slot === c.slot);
+  if (pItem) {
+    if (c.min_mv) pItem.mn = c.min_mv;
+    if (c.max_mv) pItem.mx = c.max_mv;
+    if (c.cycles !== undefined) pItem.cycles = c.cycles;
+  }
+  renderBmsPacks();
   if (activeModalSlot !== c.slot) return;
   setText("cMaxV", `${c.max_mv} mV`);
   setText("cMinV", `${c.min_mv} mV`);
