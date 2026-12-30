@@ -412,18 +412,7 @@
     }
     .hist-sum-box small { display: block; font-size: 9.5px; opacity: 0.72; letter-spacing: 0.3px; }
     .hist-sum-box strong { font-size: 12.5px; font-weight: 700; }
-    .hist-chart-box { height: 155px; position: relative; margin-bottom: 10px; }
-    .hist-table-wrap {
-      max-height: 175px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card2);
-    }
-    .hist-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    .hist-table th {
-      position: sticky; top: 0; background: var(--card2); z-index: 1;
-      text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); font-weight: 700; opacity: 0.85;
-    }
-    .hist-table th:first-child, .hist-table td:first-child { text-align: left; }
-    .hist-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; }
-    .hist-table tr:last-child td { border-bottom: none; }
+    .hist-chart-box { height: 220px; position: relative; margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -658,16 +647,6 @@
           </div>
           <div class="hist-chart-box">
             <canvas id="dailyHistoryChart"></canvas>
-          </div>
-          <div class="hist-table-wrap">
-            <table class="hist-table mono">
-              <thead>
-                <tr><th>Tanggal</th><th>PV</th><th>Load</th><th>Batt</th><th>PLN</th></tr>
-              </thead>
-              <tbody id="dailyHistTbody">
-                <tr><td colspan="5" style="text-align:center;opacity:0.65;padding:12px;">Menunggu data histori dari ESP32...</td></tr>
-              </tbody>
-            </table>
           </div>
         </div>
       </div>
@@ -2240,23 +2219,6 @@ function renderDailyHistory() {
     dailyHistoryChart.data.datasets[1].data = rows.map(r => Number(r.load.toFixed(1)));
     dailyHistoryChart.update("none");
   }
-
-  const tbody = document.getElementById("dailyHistTbody");
-  if (!tbody) return;
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;opacity:0.65;padding:12px;">Belum ada data untuk periode ini.</td></tr>`;
-    return;
-  }
-  const desc = [...rows].reverse();
-  tbody.innerHTML = desc.map(r => `
-    <tr>
-      <td>${formatYmdFull(r.ymd)}</td>
-      <td style="color:#f59e0b;font-weight:700;">${r.pv.toFixed(1)}</td>
-      <td style="color:#3b82f6;font-weight:700;">${r.load.toFixed(1)}</td>
-      <td style="color:#10b981;">${r.batt.toFixed(1)}</td>
-      <td>${r.ac.toFixed(1)}</td>
-    </tr>
-  `).join("");
 }
 
 function downloadHistoryCsv() {
