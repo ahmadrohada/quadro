@@ -954,14 +954,54 @@ let rackFilter = "1";
 let activeModalSlot = null;
 let chartMetric = "w";
 let lastRackSampleMs = 0;
+let lastPowerSampleMs = 0;
+const HIST_RETENTION_MS = 3 * 3600 * 1000; // 3 jam
+const HIST_SAMPLE_MS    = 15000;           // 1 titik tiap 15 detik (maks ~720 titik)
 
 const bmsPacksByRack = { 1: [], 2: [] };
 const rackSummaries = { 1: {}, 2: {} };
 const packCellsCache = {};
-const rackHistory = { labels: [], r1: { w: [], a: [], v: [], soc: [] }, r2: { w: [], a: [], v: [], soc: [] } };
-const invPvHistory = { labels: [], p1: [], p2: [], p3: [], p4: [], load: [] };
+const rackHistory = { ts: [], labels: [], r1: { w: [], a: [], v: [], soc: [] }, r2: { w: [], a: [], v: [], soc: [] } };
+const invPvHistory = { ts: [], labels: [], p1: [], p2: [], p3: [], p4: [], load: [] };
+const chartTs = [];
 const chartLabels = [];
 const chartData = { pv: [], load: [], grid: [], batt: [] };
+
+(function restoreChartHistory() {
+  const cutoff = Date.now() - HIST_RETENTION_MS;
+  try {
+    const pRaw = JSON.parse(localStorage.getItem("addmedia_power_hist_v1") || "null");
+    if (pRaw && Array.isArray(pRaw.ts)) {
+      for (let i = 0; i < pRaw.ts.length; i++) {
+        if (pRaw.ts[i] >= cutoff) {
+          chartTs.push(pRaw.ts[i]);
+          chartLabels.push(pRaw.labels[i]);
+          chartData.pv.push(pRaw.pv[i]);
+          chartData.load.push(pRaw.load[i]);
+          chartData.grid.push(pRaw.grid[i]);
+          chartData.batt.push(pRaw.batt[i]);
+        }
+      }
+      if (chartTs.length) lastPowerSampleMs = chartTs[chartTs.length - 1];
+    }
+  } catch (e) {}
+  try {
+    const rRaw = JSON.parse(localStorage.getItem("addmedia_rack_hist_v1") || "null");
+    if (rRaw && Array.isArray(rRaw.ts)) {
+      for (let i = 0; i < rRaw.ts.length; i++) {
+        if (rRaw.ts[i] >= cutoff) {
+          rackHistory.ts.push(rRaw.ts[i]);
+          rackHistory.labels.push(rRaw.labels[i]);
+          ["w", "a", "v", "soc"].forEach(k => {
+            rackHistory.r1[k].push(rRaw.r1[k][i]);
+            rackHistory.r2[k].push(rRaw.r2[k][i]);
+          });
+        }
+      }
+      if (rackHistory.ts.length) lastRackSampleMs = rackHistory.ts[rackHistory.ts.length - 1];
+    }
+  } catch (e) {}
+})();
 
 const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 const setStatusPill = (id, text, cls) => {
@@ -1082,10 +1122,10 @@ const powerChart = new Chart(document.getElementById("powerChart"), {
   data: {
     labels: chartLabels,
     datasets: [
-      { label: "PV (kW)", data: chartData.pv, borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.12)", fill: true, tension: 0.25, pointRadius: 1.5 },
-      { label: "Load (kW)", data: chartData.load, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.10)", fill: true, tension: 0.25, pointRadius: 1.5 },
-      { label: "Grid (kW)", data: chartData.grid, borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,0.08)", tension: 0.25, pointRadius: 1.5 },
-      { label: "Baterai (kW)", data: chartData.batt, borderColor: "#16a34a", tension: 0.25, pointRadius: 1 }
+      { label: "PV (kW)", data: chartData.pv, borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.12)", fill: true, tension: 0.25, pointRadius: 0, pointHitRadius: 8 },
+      { label: "Load (kW)", data: chartData.load, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.10)", fill: true, tension: 0.25, pointRadius: 0, pointHitRadius: 8 },
+      { label: "Grid (kW)", data: chartData.grid, borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,0.08)", tension: 0.25, pointRadius: 0, pointHitRadius: 8 },
+      { label: "Baterai (kW)", data: chartData.batt, borderColor: "#16a34a", tension: 0.25, pointRadius: 0, pointHitRadius: 8 }
     ]
   },
   options: {
@@ -1321,23 +1361,41 @@ function renderTelemetry(d) {
   updateInverterCard("i1", i1);
   updateInverterCard("i2", i2);
 
-  // Charts
-  chartLabels.push(nowStr);
-  chartData.pv.push(Number((pvW / 1000).toFixed(3)));
-  chartData.load.push(Number((loadW / 1000).toFixed(3)));
-  chartData.grid.push(Number((gridW / 1000).toFixed(3)));
-  chartData.batt.push(Number((battW / 1000).toFixed(3)));
-  if (chartLabels.length > 50) { chartLabels.shift(); chartData.pv.shift(); chartData.load.shift(); chartData.grid.shift(); chartData.batt.shift(); }
-  powerChart.update("none");
+  // Charts (1 titik tiap 15 detik, simpan hingga 3 jam di localStorage)
+  const nowMs = Date.now();
+  if (!chartTs.length || (nowMs - lastPowerSampleMs >= HIST_SAMPLE_MS)) {
+    lastPowerSampleMs = nowMs;
+    const lblShort = nowStr.slice(0, 5);
+    const cutoff = nowMs - HIST_RETENTION_MS;
 
-  invPvHistory.labels.push(nowStr);
-  invPvHistory.p1.push(Number(i1.pv1_power_w ?? 0));
-  invPvHistory.p2.push(Number(i1.pv2_power_w ?? 0));
-  invPvHistory.p3.push(Number(i2.pv1_power_w ?? 0));
-  invPvHistory.p4.push(Number(i2.pv2_power_w ?? 0));
-  invPvHistory.load.push(loadW);
-  if (invPvHistory.labels.length > 40) { invPvHistory.labels.shift(); ["p1","p2","p3","p4","load"].forEach(k => invPvHistory[k].shift()); }
-  invPvChart.update("none");
+    chartTs.push(nowMs);
+    chartLabels.push(lblShort);
+    chartData.pv.push(Number((pvW / 1000).toFixed(3)));
+    chartData.load.push(Number((loadW / 1000).toFixed(3)));
+    chartData.grid.push(Number((gridW / 1000).toFixed(3)));
+    chartData.batt.push(Number((battW / 1000).toFixed(3)));
+    while (chartTs.length > 0 && chartTs[0] < cutoff) {
+      chartTs.shift(); chartLabels.shift(); chartData.pv.shift(); chartData.load.shift(); chartData.grid.shift(); chartData.batt.shift();
+    }
+    powerChart.update("none");
+    try {
+      localStorage.setItem("addmedia_power_hist_v1", JSON.stringify({
+        ts: chartTs, labels: chartLabels, pv: chartData.pv, load: chartData.load, grid: chartData.grid, batt: chartData.batt
+      }));
+    } catch (e) {}
+
+    invPvHistory.ts.push(nowMs);
+    invPvHistory.labels.push(lblShort);
+    invPvHistory.p1.push(Number(i1.pv1_power_w ?? 0));
+    invPvHistory.p2.push(Number(i1.pv2_power_w ?? 0));
+    invPvHistory.p3.push(Number(i2.pv1_power_w ?? 0));
+    invPvHistory.p4.push(Number(i2.pv2_power_w ?? 0));
+    invPvHistory.load.push(loadW);
+    while (invPvHistory.ts.length > 0 && invPvHistory.ts[0] < cutoff) {
+      invPvHistory.ts.shift(); invPvHistory.labels.shift(); ["p1","p2","p3","p4","load"].forEach(k => invPvHistory[k].shift());
+    }
+    invPvChart.update("none");
+  }
 }
 
 function renderBmsSummary(b) {
@@ -1403,17 +1461,20 @@ function updateRackChart() {
   const r1 = rackSummaries[1], r2 = rackSummaries[2];
   if (!r1.active_packs && !r2.active_packs) return;
   const now = Date.now();
-  if (now - lastRackSampleMs >= 2000) {
+  if (!rackHistory.ts.length || (now - lastRackSampleMs >= HIST_SAMPLE_MS)) {
     lastRackSampleMs = now;
-    rackHistory.labels.push(new Date().toLocaleTimeString("id-ID", { hour12: false }));
+    const cutoff = now - HIST_RETENTION_MS;
+    rackHistory.ts.push(now);
+    rackHistory.labels.push(new Date().toLocaleTimeString("id-ID", { hour12: false }).slice(0, 5));
     rackHistory.r1.w.push(Number(r1.w ?? 0)); rackHistory.r1.a.push(Number(r1.a ?? 0));
     rackHistory.r1.v.push(Number(r1.batt_v ?? 0)); rackHistory.r1.soc.push(Number(r1.soc ?? 0));
     rackHistory.r2.w.push(Number(r2.w ?? 0)); rackHistory.r2.a.push(Number(r2.a ?? 0));
     rackHistory.r2.v.push(Number(r2.batt_v ?? 0)); rackHistory.r2.soc.push(Number(r2.soc ?? 0));
-    if (rackHistory.labels.length > 45) {
-      rackHistory.labels.shift();
+    while (rackHistory.ts.length > 0 && rackHistory.ts[0] < cutoff) {
+      rackHistory.ts.shift(); rackHistory.labels.shift();
       ["w","a","v","soc"].forEach(k => { rackHistory.r1[k].shift(); rackHistory.r2[k].shift(); });
     }
+    try { localStorage.setItem("addmedia_rack_hist_v1", JSON.stringify(rackHistory)); } catch (e) {}
   }
   const unitMap = { w: "Power (W)", a: "Arus (A)", v: "Volt (V)", soc: "SOC (%)" };
   const yScale = rackCompareChart.options.scales.y;
