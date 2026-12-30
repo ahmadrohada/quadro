@@ -386,6 +386,38 @@
       .top-nav-tabs { gap: 4px; }
       .nav-tab-title { font-size: 11px; }
     }
+    /* Rekap Harian kWh (62 Hari) */
+    .hist-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .hist-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .hist-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .hist-tab-btn {
+      background: var(--card2); color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .hist-tab-btn.active { background: #3b82f6; color: #ffffff; border-color: #3b82f6; }
+    .hist-csv-btn {
+      background: rgba(16, 185, 129, 0.14); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    [data-theme="light"] .hist-csv-btn { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .hist-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .hist-sum-box {
+      background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px;
+    }
+    .hist-sum-box small { display: block; font-size: 9.5px; opacity: 0.72; letter-spacing: 0.3px; }
+    .hist-sum-box strong { font-size: 12.5px; font-weight: 700; }
+    .hist-chart-box { height: 155px; position: relative; margin-bottom: 10px; }
+    .hist-table-wrap {
+      max-height: 175px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card2);
+    }
+    .hist-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .hist-table th {
+      position: sticky; top: 0; background: var(--card2); z-index: 1;
+      text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); font-weight: 700; opacity: 0.85;
+    }
+    .hist-table th:first-child, .hist-table td:first-child { text-align: left; }
+    .hist-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+    .hist-table tr:last-child td { border-bottom: none; }
   </style>
 </head>
 <body>
@@ -601,6 +633,36 @@
             <div class="bms-sync-item"><small>DAYA BMS / SOC</small><strong id="dashBmsWS">0 W · -%</strong></div>
             <div class="bms-sync-item"><small>RACK 1 (P/A/SOC)</small><strong id="dashBmsR1">-</strong></div>
             <div class="bms-sync-item"><small>RACK 2 (P/A/SOC)</small><strong id="dashBmsR2">-</strong></div>
+          </div>
+        </div>
+
+        <div class="card inv-mini-panel hist-card">
+          <div class="hist-head">
+            <div class="hist-title">📊 Rekap Harian kWh</div>
+            <div class="hist-controls">
+              <button type="button" class="hist-tab-btn active" data-hfilter="this_month" onclick="setHistoryFilter('this_month')">Bulan Ini</button>
+              <button type="button" class="hist-tab-btn" data-hfilter="last_month" onclick="setHistoryFilter('last_month')">Bulan Lalu</button>
+              <button type="button" class="hist-tab-btn" data-hfilter="all" onclick="setHistoryFilter('all')">Semua</button>
+              <button type="button" class="hist-csv-btn" onclick="downloadHistoryCsv()">📥 CSV</button>
+            </div>
+          </div>
+          <div class="hist-totals mono">
+            <div class="hist-sum-box"><small>TOTAL PV</small><strong id="histTotalPv" style="color:#f59e0b">0.0 kWh</strong></div>
+            <div class="hist-sum-box"><small>TOTAL LOAD</small><strong id="histTotalLoad" style="color:#3b82f6">0.0 kWh</strong></div>
+            <div class="hist-sum-box"><small>BATT DISCHG</small><strong id="histTotalBatt" style="color:#10b981">0.0 kWh</strong></div>
+          </div>
+          <div class="hist-chart-box">
+            <canvas id="dailyHistoryChart"></canvas>
+          </div>
+          <div class="hist-table-wrap">
+            <table class="hist-table mono">
+              <thead>
+                <tr><th>Tanggal</th><th>PV</th><th>Load</th><th>Batt</th><th>PLN</th></tr>
+              </thead>
+              <tbody id="dailyHistTbody">
+                <tr><td colspan="5" style="text-align:center;opacity:0.65;padding:12px;">Menunggu data histori dari ESP32...</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1018,6 +1080,8 @@ const MQTT_CONFIG = {
 
 const INV_BASE   = `quadro_solarsystem/${MQTT_CONFIG.deviceId}/growatt_spe12000se`;
 const INV_ENERGY = `${INV_BASE}/energy`;
+const INV_HIST_1 = `${INV_BASE}/history/1`;
+const INV_HIST_2 = `${INV_BASE}/history/2`;
 const INV_PARAMS = `${INV_BASE}/params`;
 const INV_CMD    = `${INV_BASE}/cmd`;
 const INV_ACK    = `${INV_BASE}/ack`;
@@ -1786,7 +1850,7 @@ function connectMqtt() {
     document.getElementById("mqttDot").className = "mqtt-dot online";
     setStatusPill("pill-mqtt", "MQTT: OK", "ok");
     mqttClient.subscribe([
-      INV_BASE, INV_ENERGY, INV_PARAMS, INV_ACK, INV_STATUS,
+      INV_BASE, INV_ENERGY, INV_HIST_1, INV_HIST_2, INV_PARAMS, INV_ACK, INV_STATUS,
       BMS_SUMMARY, BMS_RACK_1, BMS_RACK_2, BMS_PACKS_R1, BMS_PACKS_R2, BMS_CELLS_WILD, BMS_STATUS, BMS_ACK_OTA
     ]);
     appendLog("MQTT connected & subscribed.");
@@ -1819,6 +1883,7 @@ function connectMqtt() {
       const json = JSON.parse(text);
       if (topic === INV_BASE) renderTelemetry(json);
       else if (topic === INV_ENERGY) renderEnergy(json);
+      else if (topic === INV_HIST_1 || topic === INV_HIST_2) handleHistoryChunk(json);
       else if (topic === INV_PARAMS) {
         PARAM_DEFS.forEach(def => {
           setText(`cur1-${def.key}`, def.fmt(json.inverter_1));
@@ -2053,7 +2118,7 @@ function applyTheme(theme) {
   const gridColor = isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.14)";
   Chart.defaults.color = txtColor;
   Chart.defaults.borderColor = gridColor;
-  [powerChart, invPvChart, rackCompareChart].forEach(ch => {
+  [powerChart, invPvChart, rackCompareChart, dailyHistoryChart].forEach(ch => {
     if (!ch) return;
     if (ch.options?.scales?.x?.ticks) ch.options.scales.x.ticks.color = txtColor;
     if (ch.options?.scales?.y?.ticks) ch.options.scales.y.ticks.color = txtColor;
@@ -2072,6 +2137,145 @@ document.getElementById("btnThemeToggle").addEventListener("click", () => {
   applyTheme(cur === "light" ? "dark" : "light");
 });
 
+// ============================================================
+// Rekap Harian kWh (62 Hari) - Chart + Table + CSV
+// ============================================================
+const dailyHistMap = new Map();
+let dailyHistoryFilter = "this_month";
+let dailyHistoryChart = null;
+
+function initDailyHistoryChart() {
+  const ctx = document.getElementById("dailyHistoryChart");
+  if (!ctx) return;
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  const txtColor = isLight ? "#475569" : "#94a3b8";
+  const gridColor = isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.14)";
+  dailyHistoryChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: [],
+      datasets: [
+        { label: "PV (kWh)", data: [], backgroundColor: "rgba(245, 158, 11, 0.85)", borderRadius: 4 },
+        { label: "Load (kWh)", data: [], backgroundColor: "rgba(59, 130, 246, 0.85)", borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: txtColor, boxWidth: 10, font: { size: 10 } } }
+      },
+      scales: {
+        x: { ticks: { color: txtColor, font: { size: 9.5 } }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { color: txtColor, font: { size: 9.5 } }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+
+function handleHistoryChunk(json) {
+  if (!json || !Array.isArray(json.d)) return;
+  json.d.forEach(row => {
+    if (!Array.isArray(row) || row.length < 5) return;
+    const ymd = Number(row[0]);
+    if (!ymd) return;
+    dailyHistMap.set(ymd, {
+      ymd,
+      pv: (Number(row[1]) || 0) / 10,
+      load: (Number(row[2]) || 0) / 10,
+      ac: (Number(row[3]) || 0) / 10,
+      batt: (Number(row[4]) || 0) / 10
+    });
+  });
+  renderDailyHistory();
+}
+
+function getFilteredHistoryRows() {
+  const all = Array.from(dailyHistMap.values()).sort((a, b) => a.ymd - b.ymd);
+  const now = new Date();
+  const curYm = now.getFullYear() * 100 + (now.getMonth() + 1);
+  const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastYm = lm.getFullYear() * 100 + (lm.getMonth() + 1);
+  if (dailyHistoryFilter === "this_month") return all.filter(r => Math.floor(r.ymd / 100) === curYm);
+  if (dailyHistoryFilter === "last_month") return all.filter(r => Math.floor(r.ymd / 100) === lastYm);
+  return all;
+}
+
+function formatYmdShort(ymd) {
+  const s = String(ymd);
+  if (s.length !== 8) return s;
+  return `${s.slice(6, 8)}/${s.slice(4, 6)}`;
+}
+
+function formatYmdFull(ymd) {
+  const s = String(ymd);
+  if (s.length !== 8) return s;
+  return `${s.slice(6, 8)}/${s.slice(4, 6)}/${s.slice(0, 4)}`;
+}
+
+function setHistoryFilter(filter) {
+  dailyHistoryFilter = filter;
+  document.querySelectorAll(".hist-tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.hfilter === filter);
+  });
+  renderDailyHistory();
+}
+
+function renderDailyHistory() {
+  const rows = getFilteredHistoryRows();
+  let sumPv = 0, sumLoad = 0, sumBatt = 0;
+  rows.forEach(r => { sumPv += r.pv; sumLoad += r.load; sumBatt += r.batt; });
+  setText("histTotalPv", `${sumPv.toFixed(1)} kWh`);
+  setText("histTotalLoad", `${sumLoad.toFixed(1)} kWh`);
+  setText("histTotalBatt", `${sumBatt.toFixed(1)} kWh`);
+
+  if (dailyHistoryChart) {
+    dailyHistoryChart.data.labels = rows.map(r => formatYmdShort(r.ymd));
+    dailyHistoryChart.data.datasets[0].data = rows.map(r => Number(r.pv.toFixed(1)));
+    dailyHistoryChart.data.datasets[1].data = rows.map(r => Number(r.load.toFixed(1)));
+    dailyHistoryChart.update("none");
+  }
+
+  const tbody = document.getElementById("dailyHistTbody");
+  if (!tbody) return;
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;opacity:0.65;padding:12px;">Belum ada data untuk periode ini.</td></tr>`;
+    return;
+  }
+  const desc = [...rows].reverse();
+  tbody.innerHTML = desc.map(r => `
+    <tr>
+      <td>${formatYmdFull(r.ymd)}</td>
+      <td style="color:#f59e0b;font-weight:700;">${r.pv.toFixed(1)}</td>
+      <td style="color:#3b82f6;font-weight:700;">${r.load.toFixed(1)}</td>
+      <td style="color:#10b981;">${r.batt.toFixed(1)}</td>
+      <td>${r.ac.toFixed(1)}</td>
+    </tr>
+  `).join("");
+}
+
+function downloadHistoryCsv() {
+  const rows = getFilteredHistoryRows();
+  if (!rows.length) {
+    alert("Belum ada data histori untuk diunduh.");
+    return;
+  }
+  const lines = ["Tanggal,PV (kWh),Load (kWh),Batt Discharge (kWh),AC Charge (kWh)"];
+  rows.forEach(r => {
+    lines.push(`${formatYmdFull(r.ymd)},${r.pv.toFixed(1)},${r.load.toFixed(1)},${r.batt.toFixed(1)},${r.ac.toFixed(1)}`);
+  });
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `rekap_kwh_plts_${dailyHistoryFilter}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+initDailyHistoryChart();
 applyTheme(localStorage.getItem("addmedia_theme") || "dark");
 
 connectMqtt();
