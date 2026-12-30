@@ -775,6 +775,62 @@
           </div>
         </div>
 
+        <div class="card">
+          <div class="summary-top">
+            <h2 style="font-size:15px;font-weight:800;">🔋 Kontrol Arus BMS (SOC Limit &amp; Balancing)</h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="fw-pill mono" id="bms-live-ccl">CCL: -- A</span>
+              <span class="fw-pill mono" id="bms-live-dcl">DCL: -- A</span>
+              <span class="fw-pill mono" id="bms-bal-sup">Bal Support: 0/24</span>
+            </div>
+          </div>
+
+          <div class="form-grid-2" style="margin-bottom:10px;">
+            <div>
+              <label>Mode Batas Arus Berbasis SOC (L04)</label>
+              <select id="bms-soc-en">
+                <option value="1">AKTIF (Otomatis sesuai SOC)</option>
+                <option value="0">NONAKTIF (Full Max)</option>
+              </select>
+            </div>
+            <div>
+              <label>Active Balancing Antar Pack (0x100D/0x100B)</label>
+              <select id="bms-bal-en">
+                <option value="0">NONAKTIF</option>
+                <option value="1">AKTIF (Jika Pack Support)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="font-size:11.5px;font-weight:700;color:#fbbf24;margin:8px 0 4px;">☀️ Kurva Charge (Saat SOC Naik &ge; %)</div>
+          <div class="form-grid-3">
+            <div><label>Tahap 1 SOC (%)</label><input id="chg-soc1" type="number" min="50" max="99"></div>
+            <div><label>Tahap 2 SOC (%)</label><input id="chg-soc2" type="number" min="50" max="99"></div>
+            <div><label>Tahap 3 SOC (%)</label><input id="chg-soc3" type="number" min="50" max="100"></div>
+            <div><label>Max Charge 1 (A)</label><input id="chg-a1" type="number" min="5" max="600"></div>
+            <div><label>Max Charge 2 (A)</label><input id="chg-a2" type="number" min="5" max="600"></div>
+            <div><label>Max Charge 3 (A)</label><input id="chg-a3" type="number" min="1" max="600"></div>
+          </div>
+
+          <div style="font-size:11.5px;font-weight:700;color:#38bdf8;margin:12px 0 4px;">🔋 Kurva Discharge (Saat SOC Turun &le; %)</div>
+          <div class="form-grid-3">
+            <div><label>Tahap 1 SOC (%)</label><input id="dis-soc1" type="number" min="5" max="80"></div>
+            <div><label>Tahap 2 SOC (%)</label><input id="dis-soc2" type="number" min="5" max="80"></div>
+            <div><label>Tahap 3 SOC (%)</label><input id="dis-soc3" type="number" min="1" max="80"></div>
+            <div><label>Max Disch 1 (A)</label><input id="dis-a1" type="number" min="5" max="600"></div>
+            <div><label>Max Disch 2 (A)</label><input id="dis-a2" type="number" min="5" max="600"></div>
+            <div><label>Max Disch 3 (A)</label><input id="dis-a3" type="number" min="0" max="600"></div>
+          </div>
+
+          <div style="font-size:11.5px;font-weight:700;color:#4ade80;margin:12px 0 4px;">⚖️ Parameter Balancing Antar Pack</div>
+          <div class="form-grid-2">
+            <div><label>Selisih SOC Pemicu (%)</label><input id="bal-diff" type="number" min="2" max="50"></div>
+            <div><label>Throttle Arus Pack (%)</label><input id="bal-thr" type="number" min="10" max="90"></div>
+          </div>
+
+          <div class="btn-row"><button id="btn-save-bms-soc" class="btn" type="button">Simpan Kontrol Arus &amp; Balancing</button></div>
+        </div>
+
         <div class="card hidden">
           <h2 style="font-size:15px;font-weight:800;margin-bottom:10px;">🔗 Pengaturan BMS Inverter Bridge</h2>
           <div class="form-grid-2">
@@ -1447,6 +1503,12 @@ function renderBmsSummary(b) {
   setText("dashBmsWS", `${fmtPower(b.total_w)} · ${b.soc ?? "-"}%`);
   setText("tabMetaBms", `${b.soc ?? 0}% · ${b.volt_v ?? 0}V · ${b.active_packs ?? 0}/24`);
 
+  if (b.inv_cfg) {
+    setText("bms-live-ccl", `CCL: ${b.inv_cfg.ccl_a ?? "--"} A`);
+    setText("bms-live-dcl", `DCL: ${b.inv_cfg.dcl_a ?? "--"} A`);
+    setText("bms-bal-sup", `Bal Support: ${b.inv_cfg.bal_sup ?? 0}/24`);
+  }
+
   if (b.inv_cfg && !bmsCfgLoaded) {
     bmsCfgLoaded = true;
     document.getElementById("bms-max-chg").value = b.inv_cfg.max_chg_a ?? "";
@@ -1455,6 +1517,23 @@ function renderBmsSummary(b) {
     document.getElementById("bms-cutoff").value  = b.inv_cfg.cutoff_v ?? "";
     document.getElementById("bms-stg").value     = b.inv_cfg.soc_to_grid ?? "";
     document.getElementById("bms-stb").value     = b.inv_cfg.soc_to_batt ?? "";
+
+    document.getElementById("bms-soc-en").value = b.inv_cfg.soc_lim_en ?? 1;
+    document.getElementById("chg-soc1").value = b.inv_cfg.chg_soc1 ?? 85;
+    document.getElementById("chg-a1").value   = b.inv_cfg.chg_a1 ?? 150;
+    document.getElementById("chg-soc2").value = b.inv_cfg.chg_soc2 ?? 95;
+    document.getElementById("chg-a2").value   = b.inv_cfg.chg_a2 ?? 20;
+    document.getElementById("chg-soc3").value = b.inv_cfg.chg_soc3 ?? 99;
+    document.getElementById("chg-a3").value   = b.inv_cfg.chg_a3 ?? 5;
+    document.getElementById("dis-soc1").value = b.inv_cfg.dis_soc1 ?? 30;
+    document.getElementById("dis-a1").value   = b.inv_cfg.dis_a1 ?? 250;
+    document.getElementById("dis-soc2").value = b.inv_cfg.dis_soc2 ?? 20;
+    document.getElementById("dis-a2").value   = b.inv_cfg.dis_a2 ?? 120;
+    document.getElementById("dis-soc3").value = b.inv_cfg.dis_soc3 ?? 10;
+    document.getElementById("dis-a3").value   = b.inv_cfg.dis_a3 ?? 40;
+    document.getElementById("bms-bal-en").value = b.inv_cfg.bal_en ?? 0;
+    document.getElementById("bal-diff").value = b.inv_cfg.bal_diff ?? 5;
+    document.getElementById("bal-thr").value  = b.inv_cfg.bal_thr ?? 40;
   }
 }
 
@@ -1763,6 +1842,30 @@ document.getElementById("btn-read-params").addEventListener("click", () => {
   if (!settingsUnlocked) return;
   publishTo(INV_CMD, { cmd: "read_params", target: "all" });
   setText("cmd-log", "Membaca ulang parameter inverter...");
+});
+
+document.getElementById("btn-save-bms-soc").addEventListener("click", () => {
+  if (!settingsUnlocked) return;
+  const cfg = {
+    soc_lim_en: Number(document.getElementById("bms-soc-en").value),
+    chg_soc1: Number(document.getElementById("chg-soc1").value),
+    chg_a1:   Number(document.getElementById("chg-a1").value),
+    chg_soc2: Number(document.getElementById("chg-soc2").value),
+    chg_a2:   Number(document.getElementById("chg-a2").value),
+    chg_soc3: Number(document.getElementById("chg-soc3").value),
+    chg_a3:   Number(document.getElementById("chg-a3").value),
+    dis_soc1: Number(document.getElementById("dis-soc1").value),
+    dis_a1:   Number(document.getElementById("dis-a1").value),
+    dis_soc2: Number(document.getElementById("dis-soc2").value),
+    dis_a2:   Number(document.getElementById("dis-a2").value),
+    dis_soc3: Number(document.getElementById("dis-soc3").value),
+    dis_a3:   Number(document.getElementById("dis-a3").value),
+    bal_en:   Number(document.getElementById("bms-bal-en").value),
+    bal_diff: Number(document.getElementById("bal-diff").value),
+    bal_thr:  Number(document.getElementById("bal-thr").value)
+  };
+  publishTo(BMS_CMD_INV, cfg);
+  setText("cmd-log", "Pengaturan SOC Limit & Balancing BMS dikirim ke ESP32...");
 });
 
 document.getElementById("btn-save-bms").addEventListener("click", () => {
