@@ -29,7 +29,7 @@
       flex-direction: column;
       background-color: #ffffff;
       background-image:
-        linear-gradient(90deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.82) 44%, rgba(255,255,255,0.18) 78%, rgba(255,255,255,0.06) 100%),
+        linear-gradient(90deg, #ffffff 0%, rgba(255,255,255,0.88) 34%, rgba(255,255,255,0.0) 62%),
         url("./portal-bg.jpg");
       background-size: cover;
       background-position: right center;
@@ -314,9 +314,10 @@
     @media (max-width: 860px) {
       body {
         background-image:
-          linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.88) 52%, rgba(255,255,255,0.95) 100%),
+          linear-gradient(180deg, rgba(255,255,255,0.0) 0%, rgba(255,255,255,0.12) 26%, rgba(255,255,255,0.90) 48%, #ffffff 62%),
           url("./portal-bg.jpg");
-        background-position: 78% center;
+        background-size: 165% auto;
+        background-position: 92% 48px;
       }
       .hero-content { max-width: 100%; }
       .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -325,10 +326,10 @@
       body { min-height: 100dvh; }
       .topbar-inner { padding: 10px 14px; }
       .top-pill { display: none; }
-      .main-wrap { padding: 14px 14px 16px; gap: 10px; justify-content: center; }
-      .hero-badge { margin-bottom: 8px; font-size: 10.5px; padding: 4px 10px; background: rgba(254, 243, 199, 0.92); backdrop-filter: blur(6px); }
-      .hero-title { font-size: 24px; margin-bottom: 8px; }
-      .hero-desc { font-size: 13px; margin-bottom: 14px; line-height: 1.5; }
+      .main-wrap { padding: 135px 14px 14px; gap: 10px; justify-content: flex-end; }
+      .hero-badge { margin-bottom: 6px; font-size: 10.5px; padding: 4px 10px; background: rgba(254, 243, 199, 0.96); }
+      .hero-title { font-size: 22px; margin-bottom: 6px; }
+      .hero-desc { font-size: 12.5px; margin-bottom: 12px; line-height: 1.45; }
       .access-card { padding: 14px; }
       .access-row { flex-direction: column; }
       .pillars { display: none; }
