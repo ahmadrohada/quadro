@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quadro Daya Nusatama · Portal Monitoring PLTS</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --line: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --navy: #0c2d57;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --amber: #f59e0b;
+      --amber-soft: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .topbar {
+      width: 100%;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: var(--navy);
+      line-height: 1.15;
+    }
+    .brand-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--blue);
+    }
+    .top-pill {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .main-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 36px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 34px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--amber-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .hero-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.6vw, 40px);
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--navy);
+      letter-spacing: -0.4px;
+    }
+    .hero-title span { color: var(--blue); }
+    .hero-desc {
+      margin: 0 0 22px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+    .access-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+    }
+    .access-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+    .access-row {
+      display: flex;
+      gap: 8px;
+    }
+    .access-input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .access-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+    .access-btn {
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d4ed8, #0c4a6e);
+      color: #ffffff;
+      padding: 12px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .access-btn:hover { opacity: 0.94; }
+    .access-err {
+      font-size: 12px;
+      color: #dc2626;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+    .hero-art {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 8px;
+    }
+    .hero-art img {
+      width: 100%;
+      max-width: 600px;
+      height: auto;
+      display: block;
+      border-radius: 14px;
+    }
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .pillar-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pillar-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+    }
+    .pillar-ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      margin-bottom: 10px;
+    }
+    .pillar-card h3 {
+      margin: 0 0 4px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .pillar-card p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .footer {
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      padding: 14px 20px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    @media (max-width: 860px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 22px; }
+      .hero-art { order: -1; }
+      .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .topbar-inner { padding: 12px 14px; }
+      .top-pill { display: none; }
+      .main-wrap { padding: 20px 14px 24px; gap: 22px; }
+      .access-row { flex-direction: column; }
+      .pillars { grid-template-columns: 1fr; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="6" y="6" width="52" height="52" rx="14" stroke="#0c4a6e" stroke-width="9"/>
+          <path d="M35 35L56 56" stroke="#f59e0b" stroke-width="9" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="brand-name">QUADRO DAYA NUSATAMA</div>
+          <div class="brand-tag">We Build The Future</div>
+        </div>
+      </div>
+      <div class="top-pill">Smart Energy Telemetry</div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <section class="hero-grid">
+      <div>
+        <div class="hero-badge">☀️ PORTAL MONITORING PLTS &amp; BMS</div>
+        <h1 class="hero-title">Monitoring Produksi &amp; Performa <span>Sistem PLTS</span></h1>
+        <p class="hero-desc">
+          Pantau daya panel surya, beban listrik, performa inverter paralel, dan kondisi baterai lithium secara real-time dalam satu platform aman. Masukkan kode site Anda untuk membuka dashboard.
+        </p>
+
+        <form id="siteForm" class="access-card">
+          <label class="access-label" for="siteCode">ID Site / Device</label>
+          <div class="access-row">
+            <input id="siteCode" class="access-input" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="Masukkan ID site (contoh: 1001)" autocomplete="off" required />
+            <button class="access-btn" type="submit">Buka Dashboard →</button>
+          </div>
+          <div id="siteErr" class="access-err"></div>
+        </form>
+      </div>
+
+      <div class="hero-art">
+        <img src="./hero-plts.jpg" alt="Ilustrasi Monitoring PLTS Quadro Daya Nusatama" />
+      </div>
+    </section>
+
+    <section class="pillars">
+      <div class="pillar-card">
+        <div class="pillar-ico">☀️</div>
+        <h3>Energi Surya Real-Time</h3>
+        <p>Pantau produksi PV harian, peak daya, serta rekap histori energi kWh per bulan.</p>
+      </div>
+      <div class="pillar-card">
+        <div class="pillar-ico">⚡</div>
+        <h3>Inverter Paralel</h3>
+        <p>Monitoring beban AC, tegangan grid PLN, suhu inverter, dan pengaturan parameter.</p>
+      </div>
+      <div class="pillar-card">
+        <div class="pillar-ico">🔋</div>
+        <h3>BMS Pack &amp; Cell</h3>
+        <p>Akurasi SOC, SOH, arus total, serta detail tegangan per cell di tiap rack baterai.</p>
+      </div>
+      <div class="pillar-card">
+        <div class="pillar-ico">🔒</div>
+        <h3>Akses Terenkripsi</h3>
+        <p>Setiap dashboard site dilindungi enkripsi AES-256 dan terisolasi per lokasi.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <strong>Quadro Daya Nusatama</strong> · We Build The Future · Smart Solar &amp; BMS Monitoring Portal
+  </footer>
+
+  <script>
+    document.getElementById("siteForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const raw = (document.getElementById("siteCode").value || "").trim();
+      const err = document.getElementById("siteErr");
+      if (!/^[0-9]+$/.test(raw)) {
+        err.textContent = "Gunakan angka ID site saja (contoh: 1001).";
+        return;
+      }
+      err.textContent = "";
+      window.location.href = "./" + raw + "/";
+    });
+  </script>
+</body>
+</html>
