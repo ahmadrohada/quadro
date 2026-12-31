@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demo PLTS 24 kWp · Quadro Monitor</title>
+  <title>Demo - Quadro Monitor</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     html { overflow-y: scroll; }
@@ -430,34 +430,14 @@
     <!-- HEADER -->
     <header class="card mqtt-bar">
       <div class="mqtt-brand">
-        <span id="mqttDot" class="mqtt-dot offline"></span>
+        <span id="mqttDot" class="mqtt-dot online"></span>
         <div>
-          <div class="mqtt-title">Demo PLTS 24 kWp · Quadro Monitor</div>
-          <div class="mqtt-sub" id="hero-meta">DEMO MODE · Dual Growatt 12kW · 24 Pack Huawei BMS</div>
+          <div class="mqtt-title">Demo - Quadro Monitor</div>
         </div>
       </div>
       <div class="header-menu-wrap">
-        <span id="pill-mqtt" class="badge err hdr-desk-pill">MQTT: OFF</span>
-        <span id="pill-dev" class="badge err hdr-desk-pill">INV: OFF</span>
-        <span id="pill-bms" class="badge err hdr-desk-pill">BMS: OFF</span>
-        <span id="pill-source" class="badge warn hdr-desk-pill">SOURCE: -</span>
         <a href="../" class="btn small ghost" style="text-decoration:none;">← Portal</a>
         <button id="btnThemeToggle" class="btn-menu-icon" type="button" title="Ganti Tema (Dark / Light)" aria-label="Tema">☀️</button>
-        <button id="btnMenuToggle" class="btn-menu-icon" type="button" aria-label="Menu">☰</button>
-        <div id="headerDropdown" class="header-dropdown hidden">
-          <div class="mobile-status-grid">
-            <span id="m-pill-mqtt" class="badge err">MQTT: OFF</span>
-            <span id="m-pill-dev" class="badge err">INV: OFF</span>
-            <span id="m-pill-bms" class="badge err">BMS: OFF</span>
-            <span id="m-pill-source" class="badge warn">SOURCE: -</span>
-          </div>
-          <button id="btnOpenInfo" class="drop-item" type="button">⊞ Info Modul &amp; Log MQTT</button>
-          <button id="btnOpenBmsModal" class="drop-item" type="button" style="display:flex;justify-content:space-between;align-items:center;">
-            <span>🔋 BMS Komunikator</span>
-            <span id="dashBmsBadge" class="badge idle">OFFLINE</span>
-          </button>
-          <div class="drop-meta mono" id="hdr-broker-meta">wss://mqtt.quadrodaya.co.id/mqtt</div>
-        </div>
       </div>
     </header>
 
@@ -847,46 +827,22 @@
       <div id="cardSection" class="rack-cabinets-wrap single-rack"></div>
     </section>
 
-    <!-- TAB 4: SETTING (TERKUNCI PASSWORD) -->
+    <!-- TAB 4: SETTING (DEMO READ-ONLY) -->
     <section id="tab-settings" class="tab-panel hidden">
-      <div id="auth-gate" class="card gate">
-        <h2 style="font-size:15px;font-weight:800;">🔒 Akses Pengaturan Terkunci</h2>
-        <p class="muted" style="margin-top:6px;">Masukkan password untuk mengubah parameter inverter, BMS bridge, sinkronisasi jam, atau OTA firmware.</p>
-        <div class="pw-row">
-          <input id="auth-pass" type="password" placeholder="Password Pengaturan">
-          <button id="btn-unlock" class="btn" type="button">Buka Akses</button>
-        </div>
-        <div id="auth-err" class="msg err-txt"></div>
-      </div>
-
-      <div id="settings-content" class="hidden">
+      <div id="settings-content">
         <div class="card">
           <div class="summary-top">
-            <h2 style="font-size:15px;font-weight:800;">⚙️ Parameter Inverter Growatt (Whitelist)</h2>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <select id="set-target" style="width:auto;">
-                <option value="all">Terapkan ke: INV #1 &amp; #2</option>
-                <option value="inv1">Terapkan ke: INV #1 Saja</option>
-                <option value="inv2">Terapkan ke: INV #2 Saja</option>
-              </select>
-              <button id="btn-read-params" class="btn warn small" type="button">↻ Refresh Parameter</button>
-              <button id="btn-lock" class="btn danger small" type="button">🔒 Kunci</button>
-            </div>
+            <h2 style="font-size:15px;font-weight:800;">⚙️ Parameter Inverter Growatt (Demo)</h2>
           </div>
           <div id="param-list-cards" class="param-list-cards"></div>
-          <div id="cmd-log" class="msg">Siap menerima perintah.</div>
+          <div id="cmd-log" class="msg">Mode Demo: nilai parameter bersifat tetap (read-only).</div>
         </div>
 
         <div class="card">
-          <h2 style="font-size:15px;font-weight:800;margin-bottom:10px;">🕒 Sinkronisasi Jam Inverter (NTP &rarr; RTC)</h2>
+          <h2 style="font-size:15px;font-weight:800;margin-bottom:10px;">🕒 Jam Inverter (RTC)</h2>
           <div class="form-grid-2 mono">
             <div class="bms-sync-item"><small>JAM INV #1 SAAT INI</small><strong id="rtc-i1">--</strong></div>
             <div class="bms-sync-item"><small>JAM INV #2 SAAT INI</small><strong id="rtc-i2">--</strong></div>
-          </div>
-          <div class="btn-row">
-            <button class="btn" type="button" onclick="sendSyncTime('inv1')">Sync Jam INV #1</button>
-            <button class="btn" type="button" onclick="sendSyncTime('inv2')">Sync Jam INV #2</button>
-            <button class="btn warn" type="button" onclick="sendSyncTime('all')">Sync Jam Keduanya</button>
           </div>
         </div>
 
@@ -901,7 +857,7 @@
 
           <div style="margin-bottom:10px;">
             <label>Mode Batas Arus Berbasis SOC (L04)</label>
-            <select id="bms-soc-en">
+            <select id="bms-soc-en" disabled>
               <option value="1">AKTIF (Otomatis sesuai SOC)</option>
               <option value="0">NONAKTIF (Full Max)</option>
             </select>
@@ -914,25 +870,23 @@
 
           <div style="font-size:11.5px;font-weight:700;color:#fbbf24;margin:8px 0 4px;">☀️ Kurva Charge (Saat SOC Naik &ge; %)</div>
           <div class="form-grid-3">
-            <div><label>Tahap 1 SOC (%)</label><input id="chg-soc1" type="number" min="50" max="99"></div>
-            <div><label>Tahap 2 SOC (%)</label><input id="chg-soc2" type="number" min="50" max="99"></div>
-            <div><label>Tahap 3 SOC (%)</label><input id="chg-soc3" type="number" min="50" max="100"></div>
-            <div><label>Max Charge 1 (A)</label><input id="chg-a1" type="number" min="5" max="600"></div>
-            <div><label>Max Charge 2 (A)</label><input id="chg-a2" type="number" min="5" max="600"></div>
-            <div><label>Max Charge 3 (A)</label><input id="chg-a3" type="number" min="1" max="600"></div>
+            <div><label>Tahap 1 SOC (%)</label><input id="chg-soc1" type="number" disabled></div>
+            <div><label>Tahap 2 SOC (%)</label><input id="chg-soc2" type="number" disabled></div>
+            <div><label>Tahap 3 SOC (%)</label><input id="chg-soc3" type="number" disabled></div>
+            <div><label>Max Charge 1 (A)</label><input id="chg-a1" type="number" disabled></div>
+            <div><label>Max Charge 2 (A)</label><input id="chg-a2" type="number" disabled></div>
+            <div><label>Max Charge 3 (A)</label><input id="chg-a3" type="number" disabled></div>
           </div>
 
           <div style="font-size:11.5px;font-weight:700;color:#38bdf8;margin:12px 0 4px;">🔋 Kurva Discharge (Saat SOC Turun &le; %)</div>
           <div class="form-grid-3">
-            <div><label>Tahap 1 SOC (%)</label><input id="dis-soc1" type="number" min="5" max="80"></div>
-            <div><label>Tahap 2 SOC (%)</label><input id="dis-soc2" type="number" min="5" max="80"></div>
-            <div><label>Tahap 3 SOC (%)</label><input id="dis-soc3" type="number" min="1" max="80"></div>
-            <div><label>Max Disch 1 (A)</label><input id="dis-a1" type="number" min="5" max="600"></div>
-            <div><label>Max Disch 2 (A)</label><input id="dis-a2" type="number" min="5" max="600"></div>
-            <div><label>Max Disch 3 (A)</label><input id="dis-a3" type="number" min="0" max="600"></div>
+            <div><label>Tahap 1 SOC (%)</label><input id="dis-soc1" type="number" disabled></div>
+            <div><label>Tahap 2 SOC (%)</label><input id="dis-soc2" type="number" disabled></div>
+            <div><label>Tahap 3 SOC (%)</label><input id="dis-soc3" type="number" disabled></div>
+            <div><label>Max Disch 1 (A)</label><input id="dis-a1" type="number" disabled></div>
+            <div><label>Max Disch 2 (A)</label><input id="dis-a2" type="number" disabled></div>
+            <div><label>Max Disch 3 (A)</label><input id="dis-a3" type="number" disabled></div>
           </div>
-
-          <div class="btn-row"><button id="btn-save-bms-soc" class="btn" type="button">Simpan Kontrol Arus SOC</button></div>
         </div>
 
         <div class="card hidden">
@@ -945,20 +899,19 @@
             <div class="hidden"><label>SOC to Grid (%)</label><input id="bms-stg" type="number" step="1"></div>
             <div class="hidden"><label>SOC to Battery (%)</label><input id="bms-stb" type="number" step="1"></div>
           </div>
-          <div class="btn-row"><button id="btn-save-bms" class="btn" type="button">Simpan Config BMS</button></div>
         </div>
 
         <div class="form-grid-2">
           <div class="card">
             <h2 style="font-size:15px;font-weight:800;margin-bottom:6px;">🚀 OTA Firmware Growatt Paralel</h2>
             <label>URL Raw GitHub (growat_paralel.ino.bin)</label>
-            <input id="ota-url-inv" type="url" value="https://raw.githubusercontent.com/ahmadrohada/quadro/main/12312026/growat_paralel.ino.bin">
+            <input id="ota-url-inv" type="url" value="" placeholder="https://raw.githubusercontent.com/.../growat_paralel.ino.bin">
             <div class="btn-row"><button id="btn-ota-inv" class="btn danger" type="button">OTA Growatt Paralel</button></div>
           </div>
           <div class="card">
             <h2 style="font-size:15px;font-weight:800;margin-bottom:6px;">🚀 OTA Firmware BMS Komunikator</h2>
             <label>URL Raw GitHub (bms_komunikator.ino.bin)</label>
-            <input id="ota-url-bms" type="url" value="https://raw.githubusercontent.com/ahmadrohada/quadro/main/12312026/bms_komunikator.ino.bin">
+            <input id="ota-url-bms" type="url" value="" placeholder="https://raw.githubusercontent.com/.../bms_komunikator.ino.bin">
             <div class="btn-row"><button id="btn-ota-bms" class="btn danger" type="button">OTA BMS Komunikator</button></div>
           </div>
         </div>
@@ -1120,7 +1073,7 @@ const PARAM_DEFS = [
 ];
 
 let mqttClient = null;
-let settingsUnlocked = false;
+let settingsUnlocked = true;
 let bmsCfgLoaded = false;
 let rackFilter = "1";
 let activeModalSlot = null;
@@ -1274,23 +1227,16 @@ function switchTab(tabId) {
 
 document.querySelectorAll(".nav-tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
-// Build Responsive Parameter Cards
+// Build Responsive Parameter Cards (Demo Read-Only)
 (function buildParamCards() {
   document.getElementById("param-list-cards").innerHTML = PARAM_DEFS.map(def => {
-    let ctrl = `<span class="muted">Read-Only</span>`;
-    if (def.type === "select") {
-      const opts = def.options.map(o => `<option value="${o.v}">${o.t}</option>`).join("");
-      ctrl = `<div class="param-ctrl"><select id="in-${def.key}">${opts}</select><button class="btn small" type="button" onclick="saveRowParam('${def.key}')">Simpan</button></div>`;
-    } else if (def.type === "number") {
-      ctrl = `<div class="param-ctrl"><input id="in-${def.key}" type="number" step="${def.step || '0.1'}" placeholder="Nilai"><button class="btn small" type="button" onclick="saveRowParam('${def.key}')">Simpan</button></div>`;
-    }
     return `<div class="param-card">
       <div><b>${def.label}</b><div class="muted">${def.desc}</div></div>
       <div class="param-card-vals">
         <div class="val-chip"><small>INV #1</small><span class="cur-badge" id="cur1-${def.key}">--</span></div>
         <div class="val-chip"><small>INV #2</small><span class="cur-badge" id="cur2-${def.key}">--</span></div>
       </div>
-      <div>${ctrl}</div>
+      <div><span class="badge idle">Fixed (Demo)</span></div>
     </div>`;
   }).join("");
 })();
@@ -2022,24 +1968,9 @@ window.sendSyncTime = (target) => {
 };
 
 // Event Listeners
-document.getElementById("btnMenuToggle").addEventListener("click", (e) => {
-  e.stopPropagation();
-  document.getElementById("headerDropdown").classList.toggle("hidden");
-});
-document.addEventListener("click", (e) => {
-  if (!e.target.closest(".header-menu-wrap")) document.getElementById("headerDropdown").classList.add("hidden");
-});
-document.getElementById("btnOpenInfo").addEventListener("click", () => {
-  document.getElementById("headerDropdown").classList.add("hidden");
-  document.getElementById("infoModal").classList.remove("hidden");
-});
-document.getElementById("closeInfoBtn").addEventListener("click", () => document.getElementById("infoModal").classList.add("hidden"));
-document.getElementById("btnOpenBmsModal").addEventListener("click", () => {
-  document.getElementById("headerDropdown").classList.add("hidden");
-  document.getElementById("bmsModal").classList.remove("hidden");
-});
-document.getElementById("closeBmsBtn").addEventListener("click", () => document.getElementById("bmsModal").classList.add("hidden"));
-document.getElementById("closeModalBtn").addEventListener("click", () => { activeModalSlot = null; document.getElementById("detailModal").classList.add("hidden"); });
+document.getElementById("closeInfoBtn")?.addEventListener("click", () => document.getElementById("infoModal").classList.add("hidden"));
+document.getElementById("closeBmsBtn")?.addEventListener("click", () => document.getElementById("bmsModal").classList.add("hidden"));
+document.getElementById("closeModalBtn")?.addEventListener("click", () => { activeModalSlot = null; document.getElementById("detailModal").classList.add("hidden"); });
 
 document.querySelectorAll(".chart-metric-btn").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -2059,91 +1990,16 @@ document.querySelectorAll(".rack-filter").forEach(btn => {
   });
 });
 
-document.getElementById("btn-unlock").addEventListener("click", async () => {
-  const pw = document.getElementById("auth-pass").value;
-  const hash = await sha256Hex(pw);
-  if (hash === SETTINGS_PASS_SHA256) {
-    settingsUnlocked = true;
-    document.getElementById("auth-gate").classList.add("hidden");
-    document.getElementById("settings-content").classList.remove("hidden");
-    setText("auth-err", "");
-    publishTo(INV_CMD, { cmd: "read_params", target: "all" });
-  } else {
-    setText("auth-err", "Password salah!");
-  }
-});
-document.getElementById("auth-pass").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") document.getElementById("btn-unlock").click();
-});
-document.getElementById("btn-lock").addEventListener("click", () => {
-  settingsUnlocked = false;
-  document.getElementById("auth-pass").value = "";
-  document.getElementById("settings-content").classList.add("hidden");
-  document.getElementById("auth-gate").classList.remove("hidden");
-});
-
-document.getElementById("btn-read-params").addEventListener("click", () => {
-  if (!settingsUnlocked) return;
-  publishTo(INV_CMD, { cmd: "read_params", target: "all" });
-  setText("cmd-log", "Membaca ulang parameter inverter...");
-});
-
-document.getElementById("btn-save-bms-soc").addEventListener("click", () => {
-  if (!settingsUnlocked) return;
-  const cfg = {
-    soc_lim_en: Number(document.getElementById("bms-soc-en").value),
-    chg_soc1: Number(document.getElementById("chg-soc1").value),
-    chg_a1:   Number(document.getElementById("chg-a1").value),
-    chg_soc2: Number(document.getElementById("chg-soc2").value),
-    chg_a2:   Number(document.getElementById("chg-a2").value),
-    chg_soc3: Number(document.getElementById("chg-soc3").value),
-    chg_a3:   Number(document.getElementById("chg-a3").value),
-    dis_soc1: Number(document.getElementById("dis-soc1").value),
-    dis_a1:   Number(document.getElementById("dis-a1").value),
-    dis_soc2: Number(document.getElementById("dis-soc2").value),
-    dis_a2:   Number(document.getElementById("dis-a2").value),
-    dis_soc3: Number(document.getElementById("dis-soc3").value),
-    dis_a3:   Number(document.getElementById("dis-a3").value),
-    bal_en:   Number(document.getElementById("bms-bal-en").value),
-    bal_diff: Number(document.getElementById("bal-diff").value),
-    bal_thr:  Number(document.getElementById("bal-thr").value)
-  };
-  publishTo(BMS_CMD_INV, cfg);
-  setText("cmd-log", "Pengaturan SOC Limit & Balancing BMS dikirim ke ESP32...");
-});
-
-document.getElementById("btn-save-bms").addEventListener("click", () => {
-  if (!settingsUnlocked) return;
-  const cfg = {
-    max_chg_a: Number(document.getElementById("bms-max-chg").value),
-    max_disch_a: Number(document.getElementById("bms-max-dis").value),
-    cv_v: Number(document.getElementById("bms-cv").value),
-    cutoff_v: Number(document.getElementById("bms-cutoff").value),
-    soc_to_grid: Number(document.getElementById("bms-stg").value),
-    soc_to_batt: Number(document.getElementById("bms-stb").value)
-  };
-  publishTo(BMS_CMD_INV, cfg);
-  setText("cmd-log", "Config BMS bridge dikirim...");
-});
-
-document.getElementById("btn-ota-inv").addEventListener("click", () => {
-  if (!settingsUnlocked) return;
+document.getElementById("btn-ota-inv")?.addEventListener("click", () => {
   const url = document.getElementById("ota-url-inv").value.trim();
-  if (url.length < 10) { setText("cmd-log", "Masukkan URL Raw GitHub untuk Growatt Paralel."); return; }
-  if (confirm("Kirim perintah OTA ke ESP32 Growatt Paralel?")) {
-    publishTo(INV_CMD, { cmd: "ota", url });
-    setText("cmd-log", "Perintah OTA Growatt dikirim...");
-  }
+  if (url.length < 10) { setText("cmd-log", "Mode Demo: isi URL OTA terlebih dahulu untuk simulasi."); return; }
+  setText("cmd-log", "Mode Demo: simulasi OTA Growatt Paralel berhasil (tidak dikirim ke perangkat).");
 });
 
-document.getElementById("btn-ota-bms").addEventListener("click", () => {
-  if (!settingsUnlocked) return;
+document.getElementById("btn-ota-bms")?.addEventListener("click", () => {
   const url = document.getElementById("ota-url-bms").value.trim();
-  if (url.length < 10) { setText("cmd-log", "Masukkan URL Raw GitHub untuk BMS Komunikator."); return; }
-  if (confirm("Kirim perintah OTA ke ESP32 BMS Komunikator?")) {
-    publishTo(BMS_CMD_OTA, { url });
-    setText("cmd-log", "Perintah OTA BMS dikirim...");
-  }
+  if (url.length < 10) { setText("cmd-log", "Mode Demo: isi URL OTA terlebih dahulu untuk simulasi."); return; }
+  setText("cmd-log", "Mode Demo: simulasi OTA BMS Komunikator berhasil (tidak dikirim ke perangkat).");
 });
 
 function updateSunOrb() {
