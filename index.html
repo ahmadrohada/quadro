@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Quadro Daya Nusatama · Portal Monitoring PLTS</title>
   <style>
     :root {
@@ -237,17 +241,51 @@
       font-size: 12px;
       color: var(--muted);
     }
+    .demo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .demo-hint { font-size: 12px; color: var(--muted); }
+    .demo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: #fffbeb;
+      color: #b45309;
+      border: 1px solid #fde68a;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .demo-btn:hover { background: #fef3c7; }
     @media (max-width: 860px) {
-      .hero-grid { grid-template-columns: 1fr; gap: 22px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 18px; }
       .hero-art { order: -1; }
       .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 520px) {
-      .topbar-inner { padding: 12px 14px; }
+    @media (max-width: 600px) {
+      body { min-height: 100dvh; }
+      .topbar-inner { padding: 10px 14px; }
       .top-pill { display: none; }
-      .main-wrap { padding: 20px 14px 24px; gap: 22px; }
+      .main-wrap { padding: 12px 14px; gap: 10px; justify-content: center; }
+      .hero-grid { gap: 12px; }
+      .hero-art { padding: 0; }
+      .hero-art img { max-height: 165px; width: auto; max-width: 100%; object-fit: contain; }
+      .hero-badge { margin-bottom: 8px; font-size: 10.5px; padding: 4px 10px; }
+      .hero-title { font-size: 22px; margin-bottom: 6px; }
+      .hero-desc { font-size: 12.5px; margin-bottom: 12px; line-height: 1.45; }
+      .access-card { padding: 13px; }
       .access-row { flex-direction: column; }
-      .pillars { grid-template-columns: 1fr; gap: 10px; }
+      .pillars { display: none; }
+      .footer { padding: 10px 14px; font-size: 11px; }
     }
   </style>
 </head>
@@ -284,6 +322,10 @@
             <button class="access-btn" type="submit">Buka Dashboard →</button>
           </div>
           <div id="siteErr" class="access-err"></div>
+          <div class="demo-row">
+            <span class="demo-hint">Ingin lihat contoh tampilan?</span>
+            <a class="demo-btn" href="./demo/">🚀 Mode Demo</a>
+          </div>
         </form>
       </div>
 
@@ -332,6 +374,9 @@
       err.textContent = "";
       window.location.href = "./" + raw + "/";
     });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
   </script>
 </body>
 </html>
