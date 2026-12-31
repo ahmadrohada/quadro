@@ -27,7 +27,10 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 82% 24%, rgba(29, 78, 216, 0.05), transparent 46%),
+        radial-gradient(circle at 18% 76%, rgba(245, 158, 11, 0.05), transparent 42%),
+        var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
@@ -127,11 +130,14 @@
       color: var(--muted);
     }
     .access-card {
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 18px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+      position: relative;
+      z-index: 2;
     }
     .access-label {
       display: block;
@@ -183,16 +189,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #ffffff;
-      border-radius: 20px;
-      padding: 8px;
+      background: transparent;
+      padding: 0;
+      margin-left: -18px;
+      position: relative;
+      z-index: 1;
     }
     .hero-art img {
       width: 100%;
-      max-width: 600px;
+      max-width: 640px;
       height: auto;
       display: block;
-      border-radius: 14px;
+      mix-blend-mode: multiply;
+      -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 72%, transparent 100%);
+      mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 72%, transparent 100%);
     }
     .pillars {
       display: grid;
@@ -267,19 +277,20 @@
     }
     .demo-btn:hover { background: #fef3c7; }
     @media (max-width: 860px) {
-      .hero-grid { grid-template-columns: 1fr; gap: 18px; }
-      .hero-art { order: -1; }
+      .hero-grid { grid-template-columns: 1fr; gap: 0; }
+      .hero-art { order: -1; margin-left: 0; margin-bottom: -18px; }
+      .hero-grid > div:first-child { position: relative; z-index: 2; }
       .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
       body { min-height: 100dvh; }
       .topbar-inner { padding: 10px 14px; }
       .top-pill { display: none; }
-      .main-wrap { padding: 12px 14px; gap: 10px; justify-content: center; }
-      .hero-grid { gap: 12px; }
-      .hero-art { padding: 0; }
-      .hero-art img { max-height: 165px; width: auto; max-width: 100%; object-fit: contain; }
-      .hero-badge { margin-bottom: 8px; font-size: 10.5px; padding: 4px 10px; }
+      .main-wrap { padding: 8px 14px 12px; gap: 8px; justify-content: center; }
+      .hero-grid { gap: 0; }
+      .hero-art { margin-bottom: -22px; }
+      .hero-art img { max-height: 190px; width: auto; max-width: 100%; object-fit: contain; }
+      .hero-badge { margin-bottom: 6px; font-size: 10.5px; padding: 4px 10px; background: rgba(254, 243, 199, 0.92); backdrop-filter: blur(6px); }
       .hero-title { font-size: 22px; margin-bottom: 6px; }
       .hero-desc { font-size: 12.5px; margin-bottom: 12px; line-height: 1.45; }
       .access-card { padding: 13px; }
